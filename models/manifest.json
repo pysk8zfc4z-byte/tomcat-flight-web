@@ -1,0 +1,14 @@
+{
+  "files": {
+    "carrier.glb": 868776,
+    "enemy.glb": 781020,
+    "f14_flight.glb": 1389632,
+    "f14_inspection.glb": 3020992
+  },
+  "hash": {
+    "carrier.glb": "384b765c97",
+    "enemy.glb": "4ebb558ab1",
+    "f14_flight.glb": "4d8bc74811",
+    "f14_inspection.glb": "f256a954c7"
+  }
+}

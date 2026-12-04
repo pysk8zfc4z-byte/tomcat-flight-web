@@ -3,10 +3,10 @@
 //
 // - 画面の部品（index.html・JS・CSS・アイコン・タイトル絵）は入れる時にまとめて保存し、保存した物を先に使う
 // - models/manifest.json は回線を先に見て、つながらない時だけ保存した物を使う
-// - モデル（.glb）はここでは扱わない。src/net.ts が自分で Cache Storage（tomcat-models-v1）に入れている
+// - モデル（.glb）と models/sea/（潜水艇の生き物）はここでは扱わない。src/net.ts が自分で Cache Storage（tomcat-models-v1）に入れている
 // - 新しい版が来たら古い画面の保存だけを消す。モデルの保存は消さない
-const VERSION = "87bfcede44";
-const FILES = ["app.webmanifest","apple-touch-icon.png","assets/index-BlVJXiUI.css","assets/index-D2px00vc.js","favicon.svg","icon-192.png","icon-512.png","index.html","models/manifest.json","title/f14_title.webp"];
+const VERSION = "1b64a0a93e";
+const FILES = ["app.webmanifest","apple-touch-icon.png","assets/fish-kit-J0EEc_Ym.js","assets/index-DzcEyJ0A.js","assets/index-gByPsCrC.css","assets/objects-kit-CndMBjMj.js","assets/shrimp-kit-BLFF2BNb.js","assets/squid-kit-DEcCTGIe.js","favicon.svg","icon-192.png","icon-512.png","index.html","models/manifest.json","title/f14_title.webp"];
 const SHELL = `tomcat-shell-${VERSION}`;
 const MANIFEST = 'models/manifest.json';
 // Vary の付いた返事を ignoreVary なしで探すと見つからず、オフラインで JS が読めなくなる
@@ -38,6 +38,7 @@ self.addEventListener('fetch', event => {
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
   if (url.pathname.endsWith('.glb')) return; // モデルは src/net.ts に任せる
+  if (url.pathname.includes('/models/sea/')) return; // 潜水艇の生き物（絵・json も）も src/net.ts に任せる
 
   if (url.pathname.endsWith(`/${MANIFEST}`)) {
     event.respondWith((async () => {

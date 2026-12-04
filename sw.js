@@ -5,8 +5,8 @@
 // - models/manifest.json は回線を先に見て、つながらない時だけ保存した物を使う
 // - モデル（.glb）と models/sea/（潜水艇の生き物）はここでは扱わない。src/net.ts が自分で Cache Storage（tomcat-models-v1）に入れている
 // - 新しい版が来たら古い画面の保存だけを消す。モデルの保存は消さない
-const VERSION = "7e95b4d37d";
-const FILES = ["app.webmanifest","apple-touch-icon.png","assets/fish-kit-lMtw_Yzg.js","assets/index-B7pVkg6Z.js","assets/index-BZy2dbvX.css","assets/objects-kit-hZN5nV7S.js","assets/squid-kit-CbTM8iqT.js","favicon.svg","icon-192.png","icon-512.png","index.html","models/manifest.json","title/f14_title.webp"];
+const VERSION = "5721fd2ebe";
+const FILES = ["app.webmanifest","apple-touch-icon.png","assets/fish-kit-Cg7CMCWT.js","assets/index-BZy2dbvX.css","assets/index-BeTCaEbR.js","assets/objects-kit-DqTqCOli.js","assets/squid-kit-CwxVrWsc.js","favicon.svg","icon-192.png","icon-512.png","index.html","models/manifest.json","title/f14_title.webp"];
 const SHELL = `tomcat-shell-${VERSION}`;
 const MANIFEST = 'models/manifest.json';
 // Vary の付いた返事を ignoreVary なしで探すと見つからず、オフラインで JS が読めなくなる
@@ -39,6 +39,7 @@ self.addEventListener('fetch', event => {
   if (url.origin !== location.origin) return;
   if (url.pathname.endsWith('.glb')) return; // モデルは src/net.ts に任せる
   if (url.pathname.includes('/models/sea/')) return; // 潜水艇の生き物（絵・json も）も src/net.ts に任せる
+  if (url.pathname.includes('/models/audio/')) return; // 曲・効果音も src/net.ts に任せる
 
   if (url.pathname.endsWith(`/${MANIFEST}`)) {
     event.respondWith((async () => {

@@ -167,7 +167,19 @@
     "sea/squid/kouika_dorsal.webp": 79636,
     "sea/squid/kouika_side.webp": 51606,
     "sea/squid/kouika_ventral.webp": 65862,
-    "sea/squid/kouika.json": 4288
+    "sea/squid/kouika.json": 4288,
+    "audio/ab.m4a": 52281,
+    "audio/abIgnite.m4a": 10061,
+    "audio/cargoLand.m4a": 6680,
+    "audio/catapult.m4a": 14818,
+    "audio/cruise.m4a": 51846,
+    "audio/flight.m4a": 567857,
+    "audio/high.m4a": 52446,
+    "audio/miss.m4a": 5257,
+    "audio/release.m4a": 7908,
+    "audio/ring.m4a": 6230,
+    "audio/title.m4a": 616226,
+    "audio/touchdown.m4a": 8713
   },
   "hash": {
     "a10.glb": "bf9b7b4b01",
@@ -337,6 +349,18 @@
     "sea/squid/kouika_dorsal.webp": "6f5578ab4c",
     "sea/squid/kouika_side.webp": "7e286d119b",
     "sea/squid/kouika_ventral.webp": "d75c94e96d",
-    "sea/squid/kouika.json": "5e00a1b8f3"
+    "sea/squid/kouika.json": "5e00a1b8f3",
+    "audio/ab.m4a": "ea896bb482",
+    "audio/abIgnite.m4a": "1a1e721f62",
+    "audio/cargoLand.m4a": "5ed6c66b9f",
+    "audio/catapult.m4a": "c9cc7d196d",
+    "audio/cruise.m4a": "ece1726563",
+    "audio/flight.m4a": "7c673dc19b",
+    "audio/high.m4a": "406d90dce1",
+    "audio/miss.m4a": "f2351cb14a",
+    "audio/release.m4a": "f707455b42",
+    "audio/ring.m4a": "ec3c296001",
+    "audio/title.m4a": "9464479653",
+    "audio/touchdown.m4a": "adb3e60127"
   }
 }

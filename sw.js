@@ -5,8 +5,8 @@
 // - models/manifest.json は回線を先に見て、つながらない時だけ保存した物を使う
 // - モデル（.glb）と models/sea/（潜水艇の生き物）はここでは扱わない。src/net.ts が自分で Cache Storage（tomcat-models-v1）に入れている
 // - 新しい版が来たら古い画面の保存だけを消す。モデルの保存は消さない
-const VERSION = "5232afbd46";
-const FILES = ["app.webmanifest","apple-touch-icon.png","assets/fish-kit-zxvivw1N.js","assets/index-BsnD2Gn_.js","assets/index-IqIVlhU3.css","assets/objects-kit-tgyMeKA3.js","assets/squid-kit-Bfs8sFSt.js","favicon.svg","icon-192.png","icon-512.png","index.html","models/manifest.json","title/f14_title.webp"];
+const VERSION = "67a99c68ba";
+const FILES = ["app.webmanifest","apple-touch-icon.png","assets/fish-kit-ComBIT1a.js","assets/index-BJfJXV98.css","assets/index-DXbeY4fj.js","assets/objects-kit-CPcbqgFN.js","assets/squid-kit-DFgrGRRq.js","favicon.svg","icon-192.png","icon-512.png","index.html","models/manifest.json","title/f14_title.webp"];
 const SHELL = `tomcat-shell-${VERSION}`;
 const MANIFEST = 'models/manifest.json';
 // Vary の付いた返事を ignoreVary なしで探すと見つからず、オフラインで JS が読めなくなる

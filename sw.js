@@ -4,9 +4,10 @@
 // - 画面の部品（index.html・JS・CSS・アイコン・タイトル絵）は入れる時にまとめて保存し、保存した物を先に使う
 // - models/manifest.json は回線を先に見て、つながらない時だけ保存した物を使う
 // - モデル（.glb）と models/sea/（潜水艇の生き物）はここでは扱わない。src/net.ts が自分で Cache Storage（tomcat-models-v1）に入れている
+// - 新しい版を入れる時、assets/ の部品（名前に中身の印入り）は前の版の保存にあればそれを写す。変わった部品だけ取りに行く
 // - 新しい版が来たら古い画面の保存だけを消す。モデルの保存は消さない
-const VERSION = "71ec72c292";
-const FILES = ["app.webmanifest","apple-touch-icon.png","assets/fish-kit-OYHbY02_.js","assets/index-CaZDGHme.js","assets/index-ThDzJaNN.css","assets/objects-kit-BlfapRYm.js","assets/squid-kit-Bz65l6Ww.js","favicon.svg","icon-192.png","icon-512.png","index.html","models/manifest.json","title/f14_title.webp"];
+const VERSION = "5652567fcf";
+const FILES = ["app.webmanifest","apple-touch-icon.png","assets/fish-kit-BI4LYFDb.js","assets/index-BNmxF1aV.js","assets/index-ThDzJaNN.css","assets/objects-kit-DzxQYDQw.js","assets/squid-kit-YCXFTrYA.js","assets/three-C--LHnv8.js","favicon.svg","icon-192.png","icon-512.png","index.html","models/manifest.json","title/f14_title.webp"];
 const SHELL = `tomcat-shell-${VERSION}`;
 const MANIFEST = 'models/manifest.json';
 // Vary の付いた返事を ignoreVary なしで探すと見つからず、オフラインで JS が読めなくなる
@@ -15,8 +16,17 @@ const MATCH = { ignoreSearch: true, ignoreVary: true };
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const c = await caches.open(SHELL);
-    // HTTP の保存（GitHub Pages は 10 分）を通さずに取り直す
+    const olds = [];
+    for (const k of await caches.keys()) if (k.startsWith('tomcat-shell-') && k !== SHELL) olds.push(await caches.open(k));
     await Promise.all(FILES.map(async f => {
+      // assets/ の部品は名前に中身の印が入っている。前の版の保存に同じ名前があれば取り直さずに写す（three.js の部品など）
+      if (f.startsWith('assets/')) {
+        for (const o of olds) {
+          const hit = await o.match(f, MATCH);
+          if (hit) { await c.put(f, hit); return; }
+        }
+      }
+      // HTTP の保存（GitHub Pages は 10 分）を通さずに取り直す
       const res = await fetch(new Request(f, { cache: 'reload' }));
       if (!res.ok) throw new Error(`${f} ${res.status}`);
       await c.put(f, res);

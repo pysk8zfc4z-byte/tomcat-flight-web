@@ -5,8 +5,8 @@
 // - models/manifest.json は回線を先に見て、つながらない時だけ保存した物を使う
 // - モデル（.glb）はここでは扱わない。src/net.ts が自分で Cache Storage（tomcat-models-v1）に入れている
 // - 新しい版が来たら古い画面の保存だけを消す。モデルの保存は消さない
-const VERSION = "6a95a449ad";
-const FILES = ["app.webmanifest","apple-touch-icon.png","assets/index-Bw6khj6A.css","assets/index-C8wcVXJE.js","favicon.svg","icon-192.png","icon-512.png","index.html","models/manifest.json","title/f14_title.webp"];
+const VERSION = "87bfcede44";
+const FILES = ["app.webmanifest","apple-touch-icon.png","assets/index-BlVJXiUI.css","assets/index-D2px00vc.js","favicon.svg","icon-192.png","icon-512.png","index.html","models/manifest.json","title/f14_title.webp"];
 const SHELL = `tomcat-shell-${VERSION}`;
 const MANIFEST = 'models/manifest.json';
 // Vary の付いた返事を ignoreVary なしで探すと見つからず、オフラインで JS が読めなくなる

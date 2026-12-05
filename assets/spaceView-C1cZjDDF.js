@@ -1,4 +1,4 @@
-import{dt as e,ft as t,i as n,pt as r}from"./index-DygG95xM.js";import{At as i,C as a,Ct as o,Gt as s,Kt as c,Pt as l,S as u,St as d,U as f,Wt as p,at as m,ct as h,tt as g,x as _}from"./three-SJqEwFKj.js";var v=`
+import{dt as e,ft as t,i as n,pt as r}from"./index-IRdfmXrq.js";import{At as i,C as a,Ct as o,Gt as s,Kt as c,Pt as l,S as u,St as d,U as f,Wt as p,at as m,ct as h,tt as g,x as _}from"./three-SJqEwFKj.js";var v=`
   float hash3(vec3 p){ p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
   float vnoise(vec3 x){
     vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
@@ -149,14 +149,16 @@ import{dt as e,ft as t,i as n,pt as r}from"./index-DygG95xM.js";import{At as i,C
   ${b}
   uniform vec3 uTint; uniform float uMars; uniform float uKind; uniform vec3 uFace;   // uKind：0 月・2 水星・3 冥王星（火星は uMars）。uFace：地球の方の面（行くと見える面）
   // クレーター：3 次元の格子ごとに 1 つ。鉢の内側は法線を中へ、縁は外へ傾ける（日の当たり方で凹んで見える）
-  vec3 craters(vec3 p, float freq, float fp, inout float alb){
+  // keep：その升にクレーターを置く割合（2026-12-05 本人「惑星がブツブツが多くて集合体恐怖症の人が苦手な感じ」で、細かい段をやめて数を減らした。
+  //       同じ大きさの丸い穴がすき間なく並ぶのが苦手の元なので、細かい凹凸はなめらかな起伏（ridges）にする）
+  vec3 craters(vec3 p, float freq, float fp, float keep, inout float alb){
     vec3 q = p * freq, i = floor(q);
     vec3 tilt = vec3(0.0);
     if (fp * freq > 0.6) return tilt;
     for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
       vec3 c = i + vec3(float(x), float(y), float(z));
       float h = hash3(c);
-      if (h < 0.55) continue;
+      if (h < 1.0 - keep) continue;
       vec3 cp = c + 0.5 + 0.4 * (vec3(hash3(c + 1.3), hash3(c + 4.7), hash3(c + 9.1)) - 0.5);
       float rc = 0.18 + 0.32 * fract(h * 13.7);
       vec3 v = q - cp;
@@ -165,10 +167,18 @@ import{dt as e,ft as t,i as n,pt as r}from"./index-DygG95xM.js";import{At as i,C
       vec3 dir = v / max(length(v), 1e-4);
       float bowl = smoothstep(1.0, 0.0, r);
       float rim = smoothstep(0.8, 1.0, r) * smoothstep(1.35, 1.05, r);
-      tilt += dir * (-0.55 * bowl * r + 0.5 * rim);
-      alb *= 1.0 - 0.18 * bowl + 0.22 * rim;
+      tilt += dir * (-0.5 * bowl * r + 0.32 * rim);
+      alb *= 1.0 - 0.12 * bowl + 0.08 * rim;   // 縁を明るくしすぎると輪の線が並んで見えた
     }
     return tilt * clamp(1.2 - fp * freq * 1.6, 0.0, 1.0);
+  }
+  // なめらかな起伏：ノイズの坂を法線の傾きにする（丘と谷。丸い穴にはならない）
+  vec3 ridges(vec3 p, float fp){
+    float e = 0.004;
+    float h0 = fbm(p * 30.0, 5, fp * 30.0);
+    vec3 g = vec3(fbm((p + vec3(e, 0.0, 0.0)) * 30.0, 5, fp * 30.0), fbm((p + vec3(0.0, e, 0.0)) * 30.0, 5, fp * 30.0), fbm((p + vec3(0.0, 0.0, e)) * 30.0, 5, fp * 30.0)) - h0;
+    g = g / e - p * dot(g / e, p);   // 球の面に沿った坂だけ
+    return -g * 0.004 * clamp(1.2 - fp * 30.0 * 1.6, 0.0, 1.0);
   }
   void main(){
     vec3 o = uCam, d = normalize(vP - uCam);
@@ -207,10 +217,10 @@ import{dt as e,ft as t,i as n,pt as r}from"./index-DygG95xM.js";import{At as i,C
       } else if (uKind > 1.5) {
         // 水星：月より茶色がかった灰色、クレーターが多い
         base = mix(vec3(0.45, 0.41, 0.37), vec3(0.24, 0.22, 0.21), smoothstep(0.5, 0.64, big));
-        base *= 0.8 + 0.4 * fbm(p * 22.0, 7, fp * 22.0);
+        base *= 0.85 + 0.3 * fbm(p * 9.0, 6, fp * 9.0);
       } else {
-        base = mix(vec3(0.42), vec3(0.2, 0.2, 0.21), smoothstep(0.5, 0.6, big));
-        base *= 0.85 + 0.3 * fbm(p * 18.0, 7, fp * 18.0);
+        base = mix(vec3(0.44), vec3(0.17, 0.17, 0.18), smoothstep(0.48, 0.6, big));   // 海（暗い所）を少し濃く
+        base *= 0.88 + 0.24 * fbm(p * 8.0, 6, fp * 8.0);
         // 新しいクレーターから伸びる明るい筋（光条。2026-12-05）：2 つの大きなクレーターから放射状に
         // 地球の方の面（行くと見える面）に置く。南寄りの大きなもの（ティコのつもり）と北東の小さなもの
         vec3 f1 = normalize(cross(uFace, vec3(0.0, 1.0, 0.0001))), f2 = cross(f1, uFace);
@@ -226,11 +236,11 @@ import{dt as e,ft as t,i as n,pt as r}from"./index-DygG95xM.js";import{At as i,C
           base += vec3(0.11) * rays * exp(-rd / len) * smoothstep(0.01, 0.04, rd) + vec3(0.12) * exp(-rd * rd / 0.0006);
         }
       }
-      vec3 tilt = craters(p, 7.0, fp, alb) + craters(p, 23.0, fp, alb) * 0.8 + craters(p, 71.0, fp, alb) * 0.6;
-      if (uLowQ < 0.5) tilt += craters(p, 190.0, fp, alb) * 0.45;   // 高・中画質：近くで見た時の小さなクレーター（2026-12-05）
+      // 大きなクレーターはまばらに 2 段（前は 4 段・升の 45% で、小さな丸い穴がびっしり並んだ）。細かい所はなめらかな起伏
+      vec3 tilt = craters(p, 6.0, fp, 0.3, alb) + craters(p, 19.0, fp, 0.06, alb) * 0.5;
+      if (uLowQ < 0.5) tilt += ridges(p, fp);
       if (uMars > 0.5) tilt *= 0.5;
       if (uKind > 2.5) tilt *= 0.3;
-      if (uKind > 1.5 && uKind < 2.5) tilt *= 1.25;
       vec3 n = normalize(p + tilt * 0.6);
       float ndl = max(dot(n, uSun), 0.0) * smoothstep(-0.05, 0.05, dot(p, uSun));
       // 夜の側も真っ黒にしない（地球の照り返しのつもり。凹凸が少し見える）。そばを回る時に半分は夜の側なので
@@ -296,16 +306,7 @@ import{dt as e,ft as t,i as n,pt as r}from"./index-DygG95xM.js";import{At as i,C
       vec3 base = mix(uC1, uC0, smoothstep(0.35, 0.65, band));
       base = mix(base, uC2, smoothstep(0.62, 0.9, fine) * uContrast * 0.7);
       base = mix(mix(uC0, uC1, 0.5), base, uContrast);
-      // 小さな白い渦と暗い渦（2026-12-05）：縞の境目にぽつぽつ。高・中画質だけ
-      if (uLowQ < 0.5 && uContrast > 0.3) {
-        vec2 g = vec2(lon * 12.0 / 3.14159, lat * uBands / 3.14159 * 2.0);
-        vec2 gi = floor(g), gf = fract(g) - 0.5;
-        float hh = hash3(vec3(gi, 7.0));
-        if (hh > 0.72) {
-          float ov = 1.0 - smoothstep(0.08, 0.2, length(gf * vec2(1.0, 1.6)));
-          base = mix(base, hh > 0.9 ? uC2 * 0.8 : mix(uC0, vec3(1.0), 0.4), ov * 0.75);
-        }
-      }
+      // 小さな白い渦と暗い渦（縞の境目に格子でぽつぽつ）は 2026-12-05 にやめた（丸い点が並ぶと集合体恐怖症の人が苦手）
       // 斑点（大赤斑など）：地球の方の面の、決めた緯度
       if (uSpot.w > 0.5) {
         vec3 f = normalize(uFace - uPole * dot(uFace, uPole));

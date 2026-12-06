@@ -1,6 +1,6 @@
 {
   "files": {
-    "a10.glb": 994500,
+    "a10.glb": 1069564,
     "b21.glb": 526804,
     "c2.glb": 1675656,
     "carrier.glb": 435728,
@@ -9,7 +9,7 @@
     "f14_flight.glb": 779340,
     "f14_inspection.glb": 1118980,
     "f35b.glb": 664132,
-    "t4.glb": 1681680,
+    "t4.glb": 1683384,
     "tanker.glb": 361376,
     "sea/deep/angler_lo.glb": 246584,
     "sea/deep/angler.glb": 676980,
@@ -232,7 +232,7 @@
     "audio/viewer.m4a": 691699
   },
   "hash": {
-    "a10.glb": "f79a35b450",
+    "a10.glb": "ccf12f697e",
     "b21.glb": "01cb789eb4",
     "c2.glb": "1e87f8de81",
     "carrier.glb": "f6b12fd051",
@@ -241,7 +241,7 @@
     "f14_flight.glb": "2458c53ab6",
     "f14_inspection.glb": "d87a651fd5",
     "f35b.glb": "3772355b02",
-    "t4.glb": "c1742ff55e",
+    "t4.glb": "752d71a50f",
     "tanker.glb": "ca73f9d452",
     "sea/deep/angler_lo.glb": "f98ec7bb06",
     "sea/deep/angler.glb": "9a55483d8f",

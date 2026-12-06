@@ -1,8 +1,8 @@
 {
   "files": {
-    "a10.glb": 1069564,
+    "a10.glb": 1003328,
     "b21.glb": 526804,
-    "c2.glb": 1675656,
+    "c2.glb": 1595520,
     "carrier.glb": 435728,
     "enemy.glb": 376900,
     "f14_cockpit.glb": 1066268,
@@ -232,9 +232,9 @@
     "audio/viewer.m4a": 691699
   },
   "hash": {
-    "a10.glb": "ccf12f697e",
+    "a10.glb": "2341350754",
     "b21.glb": "01cb789eb4",
-    "c2.glb": "1e87f8de81",
+    "c2.glb": "56615e890e",
     "carrier.glb": "f6b12fd051",
     "enemy.glb": "8197c3edfb",
     "f14_cockpit.glb": "2672e67845",

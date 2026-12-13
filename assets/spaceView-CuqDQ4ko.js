@@ -1,4 +1,4 @@
-import{Ct as e,St as t,i as n,xt as r}from"./index-BcEin23P.js";import{E as i,Gt as a,Kt as o,Ot as s,Pt as c,T as l,W as u,Wt as d,bt as f,lt as p,nt as m,ot as h,w as g,xt as _}from"./three-DjaVK8NF.js";var v=`
+import{a as e,o as t,r as n,s as r}from"./constellations-Blo6382c.js";import{Ct as i,D as a,E as o,H as s,Nt as c,Qt as l,T as u,X as d,Xt as f,Y as p,Zt as m,ct as h,dt as g,it as _,wt as v,z as y,zt as b}from"./three-EVobA4pL.js";import{i as x}from"./index-DA4Aup_3.js";var S=`
   float hash3(vec3 p){ p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
   float vnoise(vec3 x){
     vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
@@ -23,17 +23,17 @@ import{Ct as e,St as t,i as n,xt as r}from"./index-BcEin23P.js";import{E as i,Gt
     h = sqrt(h);
     return vec2(-b - h, -b + h);
   }
-`,y=`
+`,C=`
   varying vec3 vP;
   // 包む球の奥が far より遠いと切れて穴が開く（太陽のそばで包む球の中に入った時）。色は画素ごとに球と交わる計算で出すので、深さは far の手前へ寄せてよい
   void main(){ vP = position * OUTER; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position.z = min(gl_Position.z, gl_Position.w * 0.99999); }
-`,b=`
+`,w=`
   precision highp float;
   uniform vec3 uCam; uniform vec3 uSun; uniform float uSunI; uniform float uPix; uniform float uTime; uniform float uLowQ;   // uLowQ：低画質（1）
   varying vec3 vP;
-  ${v}
-`,x=`
-  ${b}
+  ${S}
+`,T=`
+  ${w}
   uniform vec3 uPole;
   const float ATM = 1.025;
   float gTown = 0.0;   // earthColor が書く夜の町の明るさ
@@ -60,7 +60,8 @@ import{Ct as e,St as t,i as n,xt as r}from"./index-BcEin23P.js";import{E as i,Gt
     ground = mix(ground, vec3(0.2, 0.17, 0.14), mtn * 0.7);
     ground = mix(ground, vec3(0.8, 0.83, 0.88), mtn * smoothstep(0.75, 0.86, fbm(p * 30.0, 5, fp * 30.0) + mtn * 0.3) * 0.8);
     float coast = 1.0 - smoothstep(0.0, 0.05, -land);
-    vec3 sea = mix(vec3(0.004, 0.025, 0.075), vec3(0.01, 0.075, 0.12), coast);
+    vec3 sea = mix(vec3(0.003, 0.018, 0.061), vec3(0.009, 0.104, 0.128), coast * coast);
+    ground *= 0.89 + 0.25 * dry;
     vec3 col = mix(sea, ground, mask);
     float ice = smoothstep(1.13, 1.2, al + (nN - 0.5) * 0.25);
     col = mix(col, vec3(0.82, 0.86, 0.92), ice);
@@ -92,7 +93,14 @@ import{Ct as e,St as t,i as n,xt as r}from"./index-BcEin23P.js";import{E as i,Gt
       float dd = acos(clamp(dot(p, i == 0 ? c1 : c2), -1.0, 1.0));
       eye += 0.1 * exp(-dd / 0.03) - 0.5 * exp(-dd * dd / 0.00002);
     }
-    return smoothstep(0.57, 0.75, c + more + eye);
+    // 渦と一緒に流れる細い雲。雲と影で同じ関数を使い、画素より小さい成分は先に消す。
+    if (uLowQ < 0.5 && fp < 0.014) {
+      vec3 streak = q * 19.0 + w * 1.9;
+      float fine = vnoise(streak) - 0.5;
+      c += fine * 0.117 * (1.0 - smoothstep(0.003, 0.014, fp));
+      if (fp < 0.006) c += (vnoise(streak * 2.7 + 5.0) - 0.5) * 0.068 * (1.0 - smoothstep(0.001, 0.006, fp));
+    }
+    return smoothstep(0.553, 0.782, c + more + eye);
   }
   void main(){
     vec3 o = uCam, d = normalize(vP - uCam);
@@ -115,22 +123,29 @@ import{Ct as e,St as t,i as n,xt as r}from"./index-BcEin23P.js";import{E as i,Gt
       float ndl = dot(p, uSun);
       float day = smoothstep(-0.06, 0.14, ndl);
       // 雲（ゆっくり流れる）。雲の影は日の来る向きへずらした所の雲（地面に落ちる）
-      float fp = hp.x * uPix;
+      // 地平線に近いほど同じ1画素が広い範囲を占める。
+      float fp = hp.x * uPix / max(0.22, sqrt(max(0.0, dot(p, -d))));
       float cover = cloudAt(p, fp, uLowQ > 0.5 ? 6 : 9);
       float shadow = uLowQ > 0.5 ? cover : cloudAt(normalize(p + uSun * 0.006), fp, 5);
       float shade = max(ndl, 0.0);
       // 昼と夜の境目：日の光が空気を長く通って赤い（地面も雲も）
-      vec3 dusk = mix(vec3(1.0), vec3(1.0, 0.5, 0.26), smoothstep(0.22, 0.0, ndl));
+      vec3 dusk = mix(vec3(1.0), vec3(1.0, 0.5, 0.26), (1.0 - smoothstep(0.0, 0.22, ndl)));
       vec3 lit = alb * (shade * uSunI * dusk * (1.0 - shadow * 0.55) + 0.015);
-      vec3 h = normalize(uSun - d);
-      float nh = max(dot(p, h), 0.0);
+      vec3 h = (uSun - d) / max(1e-5, length(uSun - d));
+      float nh = clamp(dot(p, h), 0.0, 1.0);
       // 海の照り返し：鋭い光とまわりのにじみ（波で広がる）
-      lit += vec3(1.0, 0.9, 0.75) * (pow(nh, 90.0) * 1.6 + pow(nh, 14.0) * 0.07) * spec * day * uSunI * (1.0 - cover);
+      lit += vec3(1.0, 0.9, 0.75) * (pow(nh, 165.0) * 0.63 + pow(nh, 23.0) * 0.045) * spec * day * uSunI * (1.0 - cover);
       // 夜の町の灯り（雲の下では薄い）
       float night = 1.0 - smoothstep(-0.12, 0.05, ndl);
+      // 都市の広い発光を小さな明暗に分け、夜の海にはごく薄く青を残す。
+      if (uLowQ < 0.5 && night > 0.0 && fp < 0.004) {
+        float lamps = smoothstep(0.35, 0.69, vnoise(p * 260.0));
+        gTown *= mix(0.32 + 1.04 * lamps, 1.0, smoothstep(0.0009, 0.004, fp));
+      }
+      lit += vec3(0.0006, 0.0022, 0.0050) * night;
       lit += mix(vec3(1.0, 0.6, 0.25), vec3(1.0, 0.85, 0.6), gTown) * gTown * 1.3 * night * (1.0 - cover * 0.75);
       // 雲：厚い所ほど白い。境目は赤く、夜の側はかすかに青い
-      vec3 cloudCol = vec3(0.92, 0.94, 0.98) * (shade * uSunI * 0.95 * dusk + 0.01) * (0.8 + 0.2 * cover);
+      vec3 cloudCol = vec3(0.92, 0.94, 0.98) * (shade * uSunI * 0.95 * dusk + 0.01) * (0.56 + 0.35 * cover);
       lit = mix(lit, cloudCol, cover);
       col = lit * exp(-tau * 45.0);
     }
@@ -139,14 +154,17 @@ import{Ct as e,St as t,i as n,xt as r}from"./index-BcEin23P.js";import{E as i,Gt
     float sunA = smoothstep(-0.28, 0.3, sunMid);
     // 夕方の赤みは縁（空気を長く通る所）だけ。円盤の中の昼と夜の境目は青いまま暗くなる
     vec3 sky = mix(vec3(0.28, 0.55, 1.0), vec3(1.0, 0.45, 0.2), (1.0 - smoothstep(-0.05, 0.35, sunMid)) * smoothstep(0.45, 0.95, aT));
-    col += sky * aT * sunA * uSunI * 0.42;
+    // 円盤中央の青いかすみを控えめにし、斜めに長く通る縁へ光を集める。
+    col += sky * aT * sunA * uSunI * mix(0.25, 0.46, smoothstep(0.28, 0.94, aT));
+    float sunset = exp(-abs(sunMid + 0.018) * 13.0);
+    col += vec3(1.0, 0.30, 0.085) * sunset * smoothstep(0.31, 0.98, aT) * uSunI * 0.11;
     // 縁の青い輪：見た目のために厚め（高さのスケール 約 50 km）のうすい光を足す。遠くからでも地球のまわりに青い輪が見える
     float rim = 1.0 - exp(-tau2 * 12.0);
     col += vec3(0.3, 0.58, 1.0) * rim * smoothstep(-0.2, 0.25, sunMid) * uSunI * 0.3;
     gl_FragColor = vec4(min(col, vec3(30.0)), hit ? 1.0 : 0.0);
   }
-`,S=`
-  ${b}
+`,E=`
+  ${w}
   uniform vec3 uTint; uniform float uMars; uniform float uKind; uniform vec3 uFace;   // uKind：0 月・2 水星・3 冥王星（火星は uMars）。uFace：地球の方の面（行くと見える面）
   // クレーター：3 次元の格子ごとに 1 つ。鉢の内側は法線を中へ、縁は外へ傾ける（日の当たり方で凹んで見える）
   // keep：その升にクレーターを置く割合（2026-12-05 本人「惑星がブツブツが多くて集合体恐怖症の人が苦手な感じ」で、細かい段をやめて数を減らした。
@@ -165,8 +183,8 @@ import{Ct as e,St as t,i as n,xt as r}from"./index-BcEin23P.js";import{E as i,Gt
       float r = length(v) / rc;
       if (r > 1.35) continue;
       vec3 dir = v / max(length(v), 1e-4);
-      float bowl = smoothstep(1.0, 0.0, r);
-      float rim = smoothstep(0.8, 1.0, r) * smoothstep(1.35, 1.05, r);
+      float bowl = 1.0 - smoothstep(0.0, 1.0, r);
+      float rim = smoothstep(0.8, 1.0, r) * (1.0 - smoothstep(1.05, 1.35, r));
       tilt += dir * (-0.5 * bowl * r + 0.32 * rim);
       alb *= 1.0 - 0.12 * bowl + 0.08 * rim;   // 縁を明るくしすぎると輪の線が並んで見えた
     }
@@ -219,8 +237,8 @@ import{Ct as e,St as t,i as n,xt as r}from"./index-BcEin23P.js";import{E as i,Gt
         base = mix(vec3(0.45, 0.41, 0.37), vec3(0.24, 0.22, 0.21), smoothstep(0.5, 0.64, big));
         base *= 0.85 + 0.3 * fbm(p * 9.0, 6, fp * 9.0);
       } else {
-        base = mix(vec3(0.44), vec3(0.17, 0.17, 0.18), smoothstep(0.48, 0.6, big));   // 海（暗い所）を少し濃く
-        base *= 0.88 + 0.24 * fbm(p * 8.0, 6, fp * 8.0);
+        base = mix(vec3(0.37, 0.366, 0.36), vec3(0.105, 0.11, 0.126), smoothstep(0.435, 0.595, big));   // 海（暗い所）を少し濃く
+        base *= 0.63 + 0.64 * fbm(p * 8.0, 6, fp * 8.0);
         // 新しいクレーターから伸びる明るい筋（光条。2026-12-05）：2 つの大きなクレーターから放射状に
         // 地球の方の面（行くと見える面）に置く。南寄りの大きなもの（ティコのつもり）と北東の小さなもの
         vec3 f1 = normalize(cross(uFace, vec3(0.0, 1.0, 0.0001))), f2 = cross(f1, uFace);
@@ -228,16 +246,18 @@ import{Ct as e,St as t,i as n,xt as r}from"./index-BcEin23P.js";import{E as i,Gt
           vec3 rc = normalize(k == 0 ? uFace - f2 * 0.62 - f1 * 0.1 : uFace + f2 * 0.35 + f1 * 0.45);
           float rd = acos(clamp(dot(p, rc), -1.0, 1.0));
           vec3 t1 = normalize(cross(rc, vec3(0.0, 1.0, 0.01))), t2 = cross(rc, t1);
-          float ang = atan(dot(p, t2), dot(p, t1));
+          vec2 az = vec2(dot(p, t1), dot(p, t2));
+          az /= max(length(az), 1e-6);
           // 円の上のノイズで、太さも長さもばらばらの筋（規則正しいとくもの巣に見えた）
-          vec3 cs = vec3(cos(ang), sin(ang), float(k) * 3.0);
+          vec3 cs = vec3(az, float(k) * 3.0);
           float rays = smoothstep(0.55, 0.85, vnoise(cs * 16.0)) * (0.6 + 0.4 * vnoise(cs * 40.0 + rd * 30.0));
           float len = 0.06 + 0.3 * vnoise(cs * 4.0 + 2.0);
           base += vec3(0.11) * rays * exp(-rd / len) * smoothstep(0.01, 0.04, rd) + vec3(0.12) * exp(-rd * rd / 0.0006);
         }
       }
       // 大きなクレーターはまばらに 2 段（前は 4 段・升の 45% で、小さな丸い穴がびっしり並んだ）。細かい所はなめらかな起伏
-      vec3 tilt = craters(p, 6.0, fp, 0.3, alb) + craters(p, 19.0, fp, 0.06, alb) * 0.5;
+      vec3 tilt = craters(p, 6.0, fp, 0.3, alb);
+      tilt += craters(p, 19.0, fp, 0.06, alb) * 0.5;
       if (uLowQ < 0.5) tilt += ridges(p, fp);
       if (uMars > 0.5) tilt *= 0.5;
       if (uKind > 2.5) tilt *= 0.3;
@@ -245,14 +265,21 @@ import{Ct as e,St as t,i as n,xt as r}from"./index-BcEin23P.js";import{E as i,Gt
       float ndl = max(dot(n, uSun), 0.0) * smoothstep(-0.05, 0.05, dot(p, uSun));
       // 夜の側も真っ黒にしない（地球の照り返しのつもり。凹凸が少し見える）。そばを回る時に半分は夜の側なので
       float night = 0.05 * (0.45 + 0.55 * max(dot(n, -d), 0.0));
-      col = base * uTint * alb * (ndl * uSunI + night);
+      // 穴は増やさず、明るい側の地層と広い地形の違いを残す。
+      if (uLowQ < 0.5) {
+        float strata = fbm(p * 15.0 + big * 3.0, 3, fp * 15.0);
+        base *= 0.78 + 0.44 * strata;
+      }
+      vec3 tint = uMars > 0.5 ? vec3(0.91, 0.75, 0.68) : vec3(0.93);
+      float sunlit = ndl * uSunI;
+      col = base * uTint * alb * (tint * (sunlit / (1.0 + 0.115 * sunlit)) + night);
       col *= exp(-L * 4.0);
     }
     if (uMars > 0.5) col += vec3(1.0, 0.55, 0.38) * (1.0 - exp(-L * 9.0)) * smoothstep(-0.2, 0.3, sunMid) * uSunI * 0.25;
     gl_FragColor = vec4(min(col, vec3(30.0)), hit ? 1.0 : 0.0);
   }
-`,C=`
-  ${b}
+`,D=`
+  ${w}
   uniform vec3 uPole;                 // 自転の軸
   uniform vec3 uFace;                 // 地球の方の面（大きな斑点をここに）
   uniform vec3 uC0; uniform vec3 uC1; uniform vec3 uC2;   // 縞の色（明るい帯・暗い帯・濃い所）
@@ -263,14 +290,18 @@ import{Ct as e,St as t,i as n,xt as r}from"./index-BcEin23P.js";import{E as i,Gt
   uniform vec3 uSpotCol;
   uniform vec3 uAtmCol; uniform float uAtm;   // 縁の大気（半径の倍率。1 なら無し）
   uniform vec2 uRing;                 // 輪の内と外（半径の倍率。0 なら無し）
-  float ringDens(float r){
+  float ringDens(float r, float footprint){
     if (r < uRing.x || r > uRing.y) return 0.0;
     float u = (r - uRing.x) / (uRing.y - uRing.x);
     float d = mix(0.18, 0.95, smoothstep(0.24, 0.32, u));          // 内側の薄い C 環 → 濃い B 環
     d *= 1.0 - 0.92 * (smoothstep(0.66, 0.68, u) - smoothstep(0.74, 0.76, u));   // カッシーニの間
     d *= mix(1.0, 0.62, smoothstep(0.75, 0.78, u));                  // 外側の A 環は少し薄い
     d *= 1.0 - 0.8 * (smoothstep(0.925, 0.932, u) - smoothstep(0.942, 0.95, u)); // エンケの間
-    d *= 0.82 + 0.18 * sin(r * 260.0) * sin(r * 71.0);               // 細い筋
+    // 環の細い筋は画面に収まる分だけ残す。斜めから見るときは先に弱める。
+    float fine = 1.0 - smoothstep(0.004, 0.015, footprint);
+    float mid = 1.0 - smoothstep(0.014, 0.033, footprint);
+    d *= 0.84 + 0.11 * fine * sin(r * 260.0) * sin(r * 71.0)
+              + 0.09 * mid * sin(r * 98.0 + 1.9 * sin(r * 18.0));
     return d * smoothstep(0.0, 0.02, u) * (1.0 - smoothstep(0.985, 1.0, u));
   }
   void main(){
@@ -280,7 +311,10 @@ import{Ct as e,St as t,i as n,xt as r}from"./index-BcEin23P.js";import{E as i,Gt
     // 輪と光線
     float dn = dot(d, uPole), tr = abs(dn) > 1e-5 ? -dot(o, uPole) / dn : -1.0;
     vec3 rp = o + d * tr;
-    float rd = (uRing.y > 0.0 && tr > 0.0) ? ringDens(length(rp)) : 0.0;
+    // ほぼ横から見たときも、長軸側の筋は残す。半径方向の縮みだけを反映。
+    float slope = abs(dot(d, rp)) / max(0.001, length(rp) * abs(dn));
+    float ringPix = max(tr, 0.0) * uPix * sqrt(1.0 + slope * slope);
+    float rd = (uRing.y > 0.0 && tr > 0.0) ? ringDens(length(rp), ringPix) : 0.0;
     bool atm = uAtm > 1.0001 && ha.x < ha.y && ha.y > 0.0;
     if (!hit && rd <= 0.0 && !atm) discard;
     vec3 col = vec3(0.0); float alpha = 0.0;
@@ -296,33 +330,55 @@ import{Ct as e,St as t,i as n,xt as r}from"./index-BcEin23P.js";import{E as i,Gt
       float fp = hp.x * uPix;
       float lat = asin(clamp(dot(p, uPole), -1.0, 1.0));
       vec3 e1 = normalize(cross(uPole, abs(uPole.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0))), e2 = cross(uPole, e1);
-      float lon = atan(dot(p, e2), dot(p, e1));
-      // 縞：緯度に、横へ流れる渦のずれを足す
-      vec3 q = vec3(cos(lat) * cos(lon + uTime * 0.004), sin(lat) * 3.0, cos(lat) * sin(lon + uTime * 0.004));
+      // 経度の角度を介さずに回す。極で atan(0, 0) にならず、日付変更線にも継ぎ目ができない。
+      float a = uTime * 0.004;
+      vec2 along = mat2(cos(a), sin(a), -sin(a), cos(a)) * vec2(dot(p, e1), dot(p, e2));
+      vec3 q = vec3(along.x, dot(p, uPole) * 3.0, along.y);
       float w = fbm(q * 2.4 + 3.0, 7, fp * 4.0);
+      // 雲の帯を斑点の上と下へ回り込ませる。裏側には斑点を写さない。
       float y = lat * uBands / 3.14159 + (w - 0.5) * uTurb;
-      float band = clamp(0.5 + 0.4 * sin(y * 6.2832) + 0.22 * sin(y * 17.0 + w * 4.0) + 0.1 * sin(y * 41.0 + w * 9.0), 0.0, 1.0);
-      float fine = fbm(vec3(lat * 40.0, lon * 3.0, 1.0) + w * 2.0, 5, fp * 40.0);
-      vec3 base = mix(uC1, uC0, smoothstep(0.35, 0.65, band));
-      base = mix(base, uC2, smoothstep(0.62, 0.9, fine) * uContrast * 0.7);
-      base = mix(mix(uC0, uC1, 0.5), base, uContrast);
-      // 小さな白い渦と暗い渦（縞の境目に格子でぽつぽつ）は 2026-12-05 にやめた（丸い点が並ぶと集合体恐怖症の人が苦手）
       // 斑点（大赤斑など）：地球の方の面の、決めた緯度
+      vec2 spot = vec2(4.0);
       if (uSpot.w > 0.5) {
         vec3 f = normalize(uFace - uPole * dot(uFace, uPole));
-        vec3 sc = normalize(f * cos(uSpot.x) + uPole * sin(uSpot.x));
-        vec3 sv = p - sc;
-        float sx = dot(sv, normalize(cross(uPole, sc))) / (uSpot.y * 1.6), sy = dot(sv, uPole) / uSpot.y;
-        float sr = sx * sx + sy * sy;
-        float swirl = fbm(vec3(sx * 3.0, sy * 3.0, 2.0), 4, fp * 6.0);
-        base = mix(base, uSpotCol * (0.85 + 0.3 * swirl), (1.0 - smoothstep(0.6, 1.0, sr)) * uSpot.z);
+        vec3 sc = f * cos(uSpot.x) + uPole * sin(uSpot.x);
+        if (dot(p, sc) > 0.0) {
+          spot = vec2(dot(p, cross(uPole, f)) / 1.58, lat - uSpot.x) / uSpot.y;
+          y -= 0.40 * spot.y * exp(-0.73 * dot(spot, spot));
+        }
+      }
+      // 球の座標を使い、経度が一周するところでも模様をつなぐ。
+      vec3 flow = vec3(q.x * 5.0, lat * 38.0, q.z * 5.0) + w * 2.7;
+      float fine = fbm(flow, 5, fp * 40.0);
+      float detail = (fine - 0.5) * uTurb;
+      y += detail * 0.42;
+      float band = clamp(0.5 + 0.4 * sin(y * 6.2832) + 0.22 * sin(y * 17.0 + w * 4.0) + 0.1 * sin(y * 41.0 + w * 9.0), 0.0, 1.0);
+      vec3 base = mix(uC1, uC0, smoothstep(0.20, 0.80, band));
+      base = mix(base, uC2, smoothstep(0.56, 0.87, fine) * uContrast * 0.70);
+      base = mix(mix(uC0, uC1, 0.5), base, uContrast);
+      base *= 1.0 + clamp(detail * 0.78, -0.32, 0.32);
+      base *= 1.0 + (w - 0.5) * (0.32 + 0.26 * uTurb);
+      // 小さな白い渦と暗い渦（縞の境目に格子でぽつぽつ）は 2026-12-05 にやめた（丸い点が並ぶと集合体恐怖症の人が苦手）
+      float sr = dot(spot, spot);
+      if (sr < 2.25) {
+        float twist = 2.9 * exp(-sr) + uTime * 0.014;
+        vec2 v = mat2(cos(twist), sin(twist), -sin(twist), cos(twist)) * spot;
+        float swirl = fbm(vec3(v * 4.0, 2.0), 4, fp * 4.0 / uSpot.y);
+        float edge = sr + (swirl - 0.5) * 0.34 + detail * 0.25;
+        float collar = 1.0 - smoothstep(0.0, 0.39, abs(edge - 1.0));
+        base = mix(base, uC0 * 1.12, (0.22 + 0.24 * swirl) * collar);
+        base = mix(base, uSpotCol * (0.46 + 0.74 * swirl), (1.0 - smoothstep(0.50, 0.98, edge)) * uSpot.z);
       }
       float ndl = dot(p, uSun);
       float lit = max(ndl, 0.0);
       // 輪の影
-      if (uRing.y > 0.0) { float t2 = -dot(p, uPole) / dot(uSun, uPole); if (t2 > 0.0) lit *= 1.0 - 0.75 * ringDens(length(p + uSun * t2)); }
+      float sa = dot(uSun, uPole);
+      if (uRing.y > 0.0 && abs(sa) > 1e-5) {
+        float t2 = -dot(p, uPole) / sa;
+        if (t2 > 0.0) lit *= 1.0 - 0.75 * ringDens(length(p + uSun * t2), fp / abs(sa));
+      }
       float mu = max(dot(p, -d), 0.0);
-      col = base * 0.36 * (lit * uSunI * (0.55 + 0.45 * pow(mu, 0.4)) + 0.004);   // 0.36：明るい色のままだと白く飛んだ
+      col = base * 0.36 * (lit * uSunI * (0.39 + 0.61 * sqrt(mu)) + 0.004);   // 0.36：明るい色のままだと白く飛んだ
       col *= exp(-L * 3.0);
       alpha = 1.0;
     }
@@ -330,7 +386,8 @@ import{Ct as e,St as t,i as n,xt as r}from"./index-BcEin23P.js";import{E as i,Gt
     // 輪：星より手前なら重ねる
     if (rd > 0.0 && (!hit || tr < hp.x)) {
       float rr = length(rp);
-      vec3 rc = mix(vec3(0.72, 0.64, 0.52), vec3(0.93, 0.87, 0.74), smoothstep(0.3, 0.7, fract(rr * 7.3) * 0.5 + 0.25 + 0.5 * sin(rr * 19.0) * 0.5));
+      float stripe = 0.5 + (0.22 * sin(rr * 46.0) + 0.27 * sin(rr * 17.0 + 1.7)) * (1.0 - smoothstep(0.025, 0.085, ringPix));
+      vec3 rc = mix(vec3(0.60, 0.51, 0.44), vec3(0.98, 0.91, 0.83), stripe);
       float sh = 1.0;
       vec2 hs = sphere(rp, uSun, 1.0);
       if (hs.x < hs.y && hs.y > 0.0) sh = 0.06;             // 星の影
@@ -341,35 +398,45 @@ import{Ct as e,St as t,i as n,xt as r}from"./index-BcEin23P.js";import{E as i,Gt
     }
     gl_FragColor = vec4(min(col, vec3(30.0)), alpha);
   }
-`,w=`
-  ${b}
+`,O=`
+  ${w}
   void main(){
     vec3 o = uCam, d = normalize(vP - uCam);
     vec2 hp = sphere(o, d, 1.0);
     bool hit = hp.x < hp.y && hp.x > 0.0;
     vec3 col;
     // 近くで画面いっぱいになったら明るさを下げる（遠くでは小さく強く光り、そばでは表面の粒と黒点が見える）
-    float near = smoothstep(0.04, 0.4, 1.0 / length(o));
+    float near = smoothstep(0.035, 0.18, 1.0 / length(o));
     if (hit) {
       vec3 p = normalize(o + d * hp.x);
       float mu = clamp(dot(p, -d), 0.0, 1.0);
       float fp = hp.x * uPix;
       float g = fbm(p * 26.0 + vec3(0.0, uTime * 0.05, 0.0), 7, fp * 26.0);
       float spots = smoothstep(0.7, 0.76, fbm(p * 3.0 + 9.0, 4, fp * 3.0));
-      col = mix(vec3(1.0, 0.42, 0.12), vec3(1.0, 0.82, 0.5), mu) * (0.45 + 0.55 * pow(mu, 0.5)) * (0.75 + 0.5 * g) * (1.0 - 0.7 * spots) * mix(14.0, 1.6, near);
+      // 近くでは中央の白に濃淡を残し、縁は金色に。遠景は目印になる明るさを維持。
+      vec3 disk = mix(vec3(1.0, 0.36, 0.08), vec3(1.0, 0.80, 0.46), sqrt(mu));
+      float granules = mix(1.0, 0.46 + 1.08 * g, near);
+      col = disk * (0.58 + 0.42 * sqrt(mu)) * granules * (1.0 - 0.68 * spots) * mix(14.0, 1.89, near);
     } else {
       // コロナ：光線が中心にいちばん近づく距離 m（半径 = 1）で弱まる
       float b = dot(o, d);
       if (b > 0.0) discard;
-      float m = sqrt(max(dot(o, o) - b * b, 1.0));
-      float k = pow(1.0 / m, 5.0) * 3.5 + pow(1.0 / m, 2.0) * 0.25;
-      float ang = atan(dot(cross(normalize(o), d), vec3(0.0, 1.0, 0.0)), dot(d, vec3(0.0, 1.0, 0.0)));
-      k *= 0.85 + 0.15 * sin(ang * 9.0 + uTime * 0.1);
-      col = vec3(1.0, 0.7, 0.38) * k * smoothstep(3.1, 2.4, m) * mix(1.0, 0.35, near);
+      // 光線と中心の距離は外積の長さ。中心から光線への垂線を使い、上下から見ても筋の軸をずらさない。
+      vec3 side = cross(o, d);
+      float m = max(length(side), 1.0);
+      if (m >= 3.1) discard;
+      vec3 radial = cross(d, side) / m;
+      float k = 3.5 * pow(1.0 / m, 5.0) + 0.25 / (m * m);
+      float rays = vnoise(radial * 6.0 + uTime * 0.021);
+      if (uLowQ < 0.5 && near > 0.0) {
+        rays += 0.43 * near * (vnoise(radial * 24.0 - uTime * 0.046) - 0.5);
+      }
+      k *= 0.95 + (rays - 0.5) * (0.22 + 0.65 * smoothstep(1.0, 1.65, m));
+      col = vec3(1.0, 0.62, 0.28) * k * (1.0 - smoothstep(2.4, 3.1, m)) * mix(1.0, 0.39, near);
     }
     gl_FragColor = vec4(min(col, vec3(40.0)), hit ? 1.0 : 0.0);
   }
-`,T=new a(...e(...r.pole)).normalize(),E=new a(...e(...r.center)).normalize(),D=e=>`vec3(${e.x.toFixed(5)}, ${e.y.toFixed(5)}, ${e.z.toFixed(5)})`,O=D(T),k=D(E),A=`
+`,k=new m(...t(...n.pole)).normalize(),A=new m(...t(...n.center)).normalize(),j=e=>`vec3(${e.x.toFixed(5)}, ${e.y.toFixed(5)}, ${e.z.toFixed(5)})`,M=j(k),N=j(A),P=`
   varying vec3 vDir;
   void main(){
     vDir = position;
@@ -377,22 +444,22 @@ import{Ct as e,St as t,i as n,xt as r}from"./index-BcEin23P.js";import{E as i,Gt
     gl_Position = projectionMatrix * vec4(v.xyz, 1.0);
     gl_Position.z = gl_Position.w * 0.99999;
   }
-`,j=`
+`,F=`
   precision highp float;
   varying vec3 vDir;
   uniform vec3 uSun; uniform float uGlare; uniform float uLow;
-  ${v}
+  ${S}
   // 細かい星（1 画素ほど）：格子ごとに 1 つ。暗い
   float tiny(vec3 dir, float scale, float th){
     vec3 sp = dir * scale, cell = floor(sp);
     float h = hash3(cell);
     if (h < th) return 0.0;
     vec3 c = cell + 0.5 + 0.35 * (vec3(hash3(cell + 2.1), hash3(cell + 5.3), hash3(cell + 7.7)) - 0.5);
-    return smoothstep(0.5, 0.0, length(sp - c)) * (0.3 + 0.7 * fract(h * 377.0));
+    return (1.0 - smoothstep(0.0, 0.5, length(sp - c))) * (0.3 + 0.7 * fract(h * 377.0));
   }
   void main(){
     vec3 dir = normalize(vDir);
-    vec3 gn = ${O}, gc = ${k};
+    vec3 gn = ${M}, gc = ${N};
     float lat = asin(clamp(dot(dir, gn), -1.0, 1.0));
     vec3 inPlane = normalize(dir - gn * dot(dir, gn) + 1e-5);
     float lon = acos(clamp(dot(inPlane, gc), -1.0, 1.0));            // 中心からの角度 0〜π
@@ -401,15 +468,21 @@ import{Ct as e,St as t,i as n,xt as r}from"./index-BcEin23P.js";import{E as i,Gt
     float wav = 0.035 * sin(lon * 5.0 + 1.3) + 0.02 * sin(lon * 13.0);
     // 帯（中心ほど太く明るい）＋中心のふくらみ
     float width = mix(0.09, 0.2, exp(-lon * lon / 0.8));
-    float band = exp(-pow((lat - wav * 0.5) / width, 2.0)) * (0.35 + 0.65 * exp(-lon * lon / 1.4));
-    float bulge = exp(-pow(lat / 0.17, 2.0) - pow(lon / 0.42, 2.0));
+    float across = (lat - wav * 0.5) / width;
+    float band = exp(-across * across) * (0.35 + 0.65 * exp(-lon * lon / 1.4));
+    float bulge = exp(-lat * lat / 0.0289 - lon * lon / 0.1764);
     float glow = band * (0.45 + 0.9 * smoothstep(0.35, 0.8, clump)) + bulge * 0.9;
     // 暗い筋（ちりの川）：帯の真ん中を通り、ちぎれている
-    float rift = exp(-pow((lat - wav) / (0.022 + 0.03 * exp(-lon * lon / 0.6)), 2.0));
+    float dist = (lat - wav - (clump - 0.5) * 0.10) / (0.022 + 0.03 * exp(-lon * lon / 0.6));
+    float rift = exp(-dist * dist);
     float tear = smoothstep(0.38, 0.62, fbm(dir * 16.0 + 4.0, oct, 0.0));
-    glow *= 1.0 - 0.78 * rift * tear * smoothstep(1.9, 0.2, lon);
+    glow *= 1.0 - 0.78 * rift * tear * (1.0 - smoothstep(0.2, 1.9, lon));
     vec3 mw = mix(vec3(0.55, 0.66, 1.0), vec3(1.0, 0.9, 0.76), exp(-lon * lon / 0.7));
-    vec3 col = mw * glow * 0.12;
+    // 銀河の中心は暖かく、暗黒帯の外縁に青紫を少し残す。星の位置は変えない。
+    float core = smoothstep(0.3, 0.77, clump + 0.16 * tear) * bulge;
+    vec3 col = mw * glow * (0.104 + 0.092 * tear);
+    col += vec3(0.054, 0.027, 0.014) * core * (1.0 - rift);
+    col += vec3(0.014, 0.012, 0.039) * band * (1.0 - tear) * (1.0 - rift);
     // 数えきれない細かい星：天の川に多い
     float dens = band * (0.5 + smoothstep(0.35, 0.8, clump)) + bulge;
     float t = tiny(dir, 520.0, 0.93 - 0.2 * min(dens, 1.0)) * (0.5 + 1.2 * dens);
@@ -421,7 +494,7 @@ import{Ct as e,St as t,i as n,xt as r}from"./index-BcEin23P.js";import{E as i,Gt
     col += vec3(1.0, 0.86, 0.66) * (pow(sd, 400.0) * 1.2 + pow(sd, 40.0) * 0.08 + pow(sd, 6.0) * 0.012) * uGlare;
     gl_FragColor = vec4(col, 1.0);
   }
-`,M=`
+`,I=`
   attribute float aSize; attribute vec3 aCol;
   uniform float uDpr; uniform vec3 uSun; uniform float uGlare;
   varying vec3 vCol; varying float vHalo;
@@ -435,7 +508,7 @@ import{Ct as e,St as t,i as n,xt as r}from"./index-BcEin23P.js";import{E as i,Gt
     vHalo = smoothstep(3.0, 7.0, aSize);
     gl_PointSize = aSize * uDpr;
   }
-`,N=`
+`,L=`
   precision highp float;
   varying vec3 vCol; varying float vHalo;
   void main(){
@@ -448,4 +521,8 @@ import{Ct as e,St as t,i as n,xt as r}from"./index-BcEin23P.js";import{E as i,Gt
     float cross = (exp(-abs(c.x) * 40.0) + exp(-abs(c.y) * 40.0)) * (1.0 - sqrt(r2)) * 0.18 * vHalo;
     gl_FragColor = vec4(vCol * (core + halo + cross), 1.0);
   }
-`;function P(e){let t=e>>>0;return()=>{t=t+0x6d2b79f5>>>0;let e=t;return e=Math.imul(e^e>>>15,e|1),e^=e+Math.imul(e^e>>>7,e|61),((e^e>>>14)>>>0)/4294967296}}function F(n){let r=P(20261204),i=t(),o=n+i.length,s=new Float32Array(o*3),c=new Float32Array(o),l=new Float32Array(o*3),u=T,d=[[.14,.5,.66,1],[.2,.8,.88,1],[.26,1,.95,.82],[.24,1,.72,.42],[.16,1,.5,.3]],f=new a,p=new a,m=new a;p.copy(E),m.crossVectors(u,p);let h=1.03,g=6.6,_=(e,t,n)=>{let r=10**(-.4*(t-g)),i=Math.min(4,.32*r**.38);c[e]=1.6+7.5*Math.min(1,i/4)**.7;let a=.75+.25*Math.min(1,i);l.set([(1+(n[1]-1)*a)*i,(1+(n[2]-1)*a)*i,(1+(n[3]-1)*a)*i],e*3)};for(let e=0;e<n;e++){if(r()<.5){let e=(r()-.5)*Math.PI*2*Math.sqrt(r()),t=(r()+r()+r()-1.5)*.12;f.copy(p).multiplyScalar(Math.cos(e)*Math.cos(t)).addScaledVector(m,Math.sin(e)*Math.cos(t)).addScaledVector(u,Math.sin(t))}else{let e=r()*2-1,t=r()*Math.PI*2,n=Math.sqrt(1-e*e);f.set(n*Math.cos(t),e,n*Math.sin(t))}s.set([f.x,f.y,f.z],e*3);let t=r(),n=g+Math.log(t+Math.exp(h*-3.0999999999999996)*(1-t))/h,i=r(),a=d[0];for(let e of d){if(i<e[0]){a=e;break}i-=e[0]}_(e,n,a)}let v={b:0,w:1,y:2,o:3,r:4};return i.forEach(([t,r,i,a],o)=>{let c=n+o;s.set(e(t,r),c*3),_(c,i-1,d[v[a??`w`]])}),{pos:s,size:c,col:l}}var I={earth:1.035,moon:1.02,mercury:1.02,venus:1.04,mars:1.03,jupiter:1.03,saturn:2.3,uranus:1.03,neptune:1.03,pluto:1.02,sun:3.2},L={earth:[.5,.75,1.6],moon:[1.4,1.38,1.3],mercury:[1.2,1.1,1],venus:[2.2,2,1.5],mars:[1.6,.6,.35],jupiter:[1.8,1.5,1.1],saturn:[1.8,1.6,1.1],uranus:[.9,1.5,1.6],neptune:[.6,.9,2],pluto:[1.1,.95,.8],sun:[8,6,3]},R=(e,t,n)=>({value:new a(e,t,n)});function z(e){return{uC0:R(e.c0[0],e.c0[1],e.c0[2]),uC1:R(e.c1[0],e.c1[1],e.c1[2]),uC2:R(e.c2[0],e.c2[1],e.c2[2]),uBands:{value:e.bands},uContrast:{value:e.contrast},uTurb:{value:e.turb},uPole:{value:e.pole.clone().normalize()},uSpot:{value:new o(...e.spot??[0,0,0,0])},uSpotCol:R(...e.spotCol??[1,1,1]),uAtmCol:R(...e.atm??[0,0,0]),uAtm:{value:e.atmR??1},uRing:{value:new d(...e.ring??[0,0])},uFace:R(0,0,1)}}var B=class{group=new u;meshes=new Map;stars;starPts;points;pointPos;pointCol;dust;dustPos;dustBase;tmp=new a;order=[];constructor(e=!1){this.group.visible=!1;let t=new s({vertexShader:A,fragmentShader:j,side:1,depthWrite:!1,transparent:!0,fog:!1,uniforms:{uSun:{value:new a(0,1,0)},uGlare:{value:1},uLow:{value:+!!e}}});this.stars=new p(new c(1,48,24),t),this.stars.frustumCulled=!1,this.stars.renderOrder=-40,this.group.add(this.stars);let n=F(e?7e3:14e3),r=new l;r.setAttribute(`position`,new g(n.pos,3)),r.setAttribute(`aSize`,new g(n.size,1)),r.setAttribute(`aCol`,new g(n.col,3)),this.starPts=new f(r,new s({vertexShader:M,fragmentShader:N,transparent:!0,depthWrite:!1,fog:!1,blending:2,uniforms:{uDpr:{value:1},uSun:{value:new a(0,1,0)},uGlare:{value:1}}})),this.starPts.frustumCulled=!1,this.starPts.renderOrder=-39,this.starPts.onBeforeRender=e=>{this.starPts.material.uniforms.uDpr.value=e.getPixelRatio()},this.group.add(this.starPts);let o=e?48:72,u=new c(1,o,o/2),d=(t,n,r={})=>{let i=new s({vertexShader:y.replace(`OUTER`,I[t].toFixed(3)),fragmentShader:n,uniforms:{uCam:{value:new a},uSun:{value:new a(0,1,0)},uSunI:{value:3},uPix:{value:.001},uTime:{value:0},uLowQ:{value:+!!e},...r},side:1,transparent:!0,depthWrite:!1,fog:!1,blending:5,blendSrc:201,blendDst:205}),o=new p(u,i);o.frustumCulled=!1,o.onBeforeRender=(e,t,n)=>{i.uniforms.uCam.value.copy(n.position).sub(o.position).divideScalar(o.userData.rad||1)},this.meshes.set(t,o),this.group.add(o)};d(`earth`,x,{uPole:{value:new a(0,Math.sin(Math.PI/6),-Math.cos(Math.PI/6))}}),d(`moon`,S,{uTint:{value:new a(1,1,1)},uMars:{value:0},uKind:{value:0},uFace:R(0,0,1)}),d(`mars`,S,{uTint:{value:new a(1,1,1)},uMars:{value:1},uKind:{value:1},uFace:R(0,0,1)}),d(`mercury`,S,{uTint:{value:new a(1,1,1)},uMars:{value:0},uKind:{value:2},uFace:R(0,0,1)}),d(`pluto`,S,{uTint:{value:new a(1,1,1)},uMars:{value:0},uKind:{value:3},uFace:R(0,0,1)}),d(`venus`,C,z({c0:[.96,.9,.72],c1:[.86,.76,.52],c2:[.98,.95,.85],bands:3,contrast:.35,turb:1.6,pole:new a(.1,1,.2),atm:[1,.92,.7],atmR:1.035})),d(`jupiter`,C,z({c0:[.95,.86,.68],c1:[.62,.3,.12],c2:[.32,.15,.07],bands:9,contrast:1,turb:.5,pole:new a(.05,1,.1),spot:[-.38,.13,1,1],spotCol:[.85,.32,.16],atm:[.9,.8,.65],atmR:1.012})),d(`saturn`,C,z({c0:[.96,.85,.58],c1:[.8,.64,.38],c2:[.66,.5,.3],bands:8,contrast:.7,turb:.25,pole:new a(.45,1,.35),atm:[.95,.88,.7],atmR:1.012,ring:[1.24,2.27]})),d(`uranus`,C,z({c0:[.3,.74,.84],c1:[.24,.64,.76],c2:[.46,.84,.9],bands:5,contrast:.25,turb:.2,pole:new a(1,.15,.2),atm:[.6,.9,1],atmR:1.02})),d(`neptune`,C,z({c0:[.12,.27,.9],c1:[.07,.17,.66],c2:[.62,.74,1],bands:6,contrast:.6,turb:.6,pole:new a(.3,1,.1),spot:[-.35,.09,.85,1],spotCol:[.1,.16,.42],atm:[.3,.5,1],atmR:1.02})),d(`sun`,w);let h=this.meshes.size;this.pointPos=new Float32Array(h*3),this.pointCol=new Float32Array(h*3);let v=new l;v.setAttribute(`position`,new g(this.pointPos,3)),v.setAttribute(`color`,new g(this.pointCol,3));let b=document.createElement(`canvas`);b.width=b.height=32;let T=b.getContext(`2d`),E=T.createRadialGradient(16,16,0,16,16,16);E.addColorStop(0,`rgba(255,255,255,1)`),E.addColorStop(.35,`rgba(255,255,255,0.6)`),E.addColorStop(1,`rgba(255,255,255,0)`),T.fillStyle=E,T.fillRect(0,0,32,32),this.points=new f(v,new _({size:9,sizeAttenuation:!1,vertexColors:!0,map:new i(b),transparent:!0,depthWrite:!1,blending:2,fog:!1})),this.points.frustumCulled=!1,this.points.renderOrder=-2,this.group.add(this.points);let D=e?140:260;this.dustBase=new Float32Array(D*3);for(let e=0;e<D*3;e++)this.dustBase[e]=(Math.random()-.5)*700;this.dustPos=new Float32Array(D*6);let O=new l;O.setAttribute(`position`,new g(this.dustPos,3));let k=new Float32Array(D*2);for(let e=0;e<D;e++)k[e*2]=.55,k[e*2+1]=0;O.setAttribute(`alpha`,new g(k,1));let P=new s({vertexShader:`attribute float alpha; varying float vA; void main(){ vA = alpha; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,fragmentShader:`uniform float uK; varying float vA; void main(){ gl_FragColor = vec4(vec3(0.7, 0.8, 1.0) * vA * uK, 1.0); }`,uniforms:{uK:{value:0}},transparent:!0,depthWrite:!1,blending:2,fog:!1});this.dust=new m(O,P),this.dust.frustumCulled=!1,this.group.add(this.dust)}update(e,t,r,i,a,o,s,c,l,u){let d=e.find(e=>e.key===`sun`),f=2*Math.tan(i.fov*Math.PI/360)/Math.max(1,u);this.order=e.slice().sort((e,n)=>n.pos.distanceToSquared(t)-e.pos.distanceToSquared(t)),this.order.forEach((e,i)=>{let o=this.meshes.get(e.key),s=this.tmp.copy(e.pos).sub(t),c=s.length(),u=n(c),p=e.r*u;o.position.copy(r).addScaledVector(s,u),o.scale.setScalar(p*I[e.key]),o.renderOrder=-30+i*2;let m=o.material.uniforms;if(o.userData.rad=p,m.uSun.value.copy(d.pos).sub(e.pos).normalize(),m.uFace&&m.uFace.value.copy(e.pos).negate().normalize(),e.key===`saturn`){let e=m.uFace.value;m.uPole.value.set(0,1,0).addScaledVector(e,-e.y).normalize().applyAxisAngle(e,.26).multiplyScalar(Math.cos(.47)).addScaledVector(e,Math.sin(.47)).normalize()}m.uSunI.value=l*3,m.uPix.value=f,m.uTime.value=a;let g=Math.atan2(e.r,Math.max(c,1))/f,_=1-h.smoothstep(g,1.2,4),v=this.tmp.copy(e.pos).sub(t).normalize().multiplyScalar(Math.min(c*u,14e5)).add(r);this.pointPos.set([v.x,v.y,v.z],i*3);let y=L[e.key];this.pointCol.set([y[0]*_,y[1]*_,y[2]*_],i*3)});let p=this.tmp.copy(d.pos).sub(t).normalize();this.stars.material.uniforms.uSun.value.copy(p),this.starPts.material.uniforms.uSun.value.copy(p);let m=Math.min(1,l);this.stars.material.uniforms.uGlare.value=m,this.starPts.material.uniforms.uGlare.value=m,this.points.geometry.attributes.position.needsUpdate=!0,this.points.geometry.attributes.color.needsUpdate=!0;let g=60+90*Math.log10(1+c/300),_=Math.min(60,g*.06),v=this.dustBase,y=this.dustPos;for(let e=0;e<v.length;e+=3){for(let t=0;t<3;t++)v[e+t]-=s.getComponent(t)*g*o,v[e+t]>350?v[e+t]-=700:v[e+t]<-350&&(v[e+t]+=700);let t=e/3*6;y[t]=r.x+v[e],y[t+1]=r.y+v[e+1],y[t+2]=r.z+v[e+2],y[t+3]=y[t]+s.x*_,y[t+4]=y[t+1]+s.y*_,y[t+5]=y[t+2]+s.z*_}this.dust.geometry.attributes.position.needsUpdate=!0,this.dust.material.uniforms.uK.value=h.smoothstep(c,200,3e3)*.28}};export{B as SpaceView,F as makeStarField};
+`;function R(e){let t=e>>>0;return()=>{t=t+0x6d2b79f5>>>0;let e=t;return e=Math.imul(e^e>>>15,e|1),e^=e+Math.imul(e^e>>>7,e|61),((e^e>>>14)>>>0)/4294967296}}function z(n){let r=R(20261204),i=e(),a=n+i.length,o=new Float32Array(a*3),s=new Float32Array(a),c=new Float32Array(a*3),l=k,u=[[.14,.5,.66,1],[.2,.8,.88,1],[.26,1,.95,.82],[.24,1,.72,.42],[.16,1,.5,.3]],d=new m,f=new m,p=new m;f.copy(A),p.crossVectors(l,f);let h=1.03,g=6.6,_=(e,t,n)=>{let r=10**(-.4*(t-g)),i=Math.min(4,.32*r**.38);s[e]=1.6+7.5*Math.min(1,i/4)**.7;let a=.75+.25*Math.min(1,i);c.set([(1+(n[1]-1)*a)*i,(1+(n[2]-1)*a)*i,(1+(n[3]-1)*a)*i],e*3)};for(let e=0;e<n;e++){if(r()<.5){let e=(r()-.5)*Math.PI*2*Math.sqrt(r()),t=(r()+r()+r()-1.5)*.12;d.copy(f).multiplyScalar(Math.cos(e)*Math.cos(t)).addScaledVector(p,Math.sin(e)*Math.cos(t)).addScaledVector(l,Math.sin(t))}else{let e=r()*2-1,t=r()*Math.PI*2,n=Math.sqrt(1-e*e);d.set(n*Math.cos(t),e,n*Math.sin(t))}o.set([d.x,d.y,d.z],e*3);let t=r(),n=g+Math.log(t+Math.exp(h*-3.0999999999999996)*(1-t))/h,i=r(),a=u[0];for(let e of u){if(i<e[0]){a=e;break}i-=e[0]}_(e,n,a)}let v={b:0,w:1,y:2,o:3,r:4};return i.forEach(([e,r,i,a],s)=>{let c=n+s;o.set(t(e,r),c*3),_(c,i-1,u[v[a??`w`]])}),{pos:o,size:s,col:c}}var B={earth:1.035,moon:1.02,mercury:1.02,venus:1.04,mars:1.03,jupiter:1.03,saturn:2.3,uranus:1.03,neptune:1.03,pluto:1.02,sun:3.2},V={earth:[.5,.75,1.6],moon:[1.4,1.38,1.3],mercury:[1.2,1.1,1],venus:[2.2,2,1.5],mars:[1.6,.6,.35],jupiter:[1.8,1.5,1.1],saturn:[1.8,1.6,1.1],uranus:[.9,1.5,1.6],neptune:[.6,.9,2],pluto:[1.1,.95,.8],sun:[8,6,3]},H=(e,t,n)=>({value:new m(e,t,n)});function U(e){return{uC0:H(e.c0[0],e.c0[1],e.c0[2]),uC1:H(e.c1[0],e.c1[1],e.c1[2]),uC2:H(e.c2[0],e.c2[1],e.c2[2]),uBands:{value:e.bands},uContrast:{value:e.contrast},uTurb:{value:e.turb},uPole:{value:e.pole.clone().normalize()},uSpot:{value:new l(...e.spot??[0,0,0,0])},uSpotCol:H(...e.spotCol??[1,1,1]),uAtmCol:H(...e.atm??[0,0,0]),uAtm:{value:e.atmR??1},uRing:{value:new f(...e.ring??[0,0])},uFace:H(0,0,1)}}var W=class{group=new r;meshes=new Map;stars;starPts;points;pointPos;pointCol;dust;dustPos;dustBase;tmp=new m;order=[];constructor(e=!1){this.group.visible=!1;let t=new c({vertexShader:P,fragmentShader:F,side:1,depthWrite:!1,transparent:!0,fog:!1,uniforms:{uSun:{value:new m(0,1,0)},uGlare:{value:1},uLow:{value:+!!e}}});this.stars=new g(new b(1,48,24),t),this.stars.frustumCulled=!1,this.stars.renderOrder=-40,this.group.add(this.stars);let n=z(e?7e3:14e3),r=new o;r.setAttribute(`position`,new u(n.pos,3)),r.setAttribute(`aSize`,new u(n.size,1)),r.setAttribute(`aCol`,new u(n.col,3)),this.starPts=new i(r,new c({vertexShader:I,fragmentShader:L,transparent:!0,depthWrite:!1,fog:!1,blending:2,uniforms:{uDpr:{value:1},uSun:{value:new m(0,1,0)},uGlare:{value:1}}})),this.starPts.frustumCulled=!1,this.starPts.renderOrder=-39,this.starPts.onBeforeRender=e=>{this.starPts.material.uniforms.uDpr.value=e.getPixelRatio()},this.group.add(this.starPts);let l=e?48:72,f=new b(1,l,l/2),h=(t,n,r={})=>{let i=new c({vertexShader:C.replace(`OUTER`,B[t].toFixed(3)),fragmentShader:n,uniforms:{uCam:{value:new m},uSun:{value:new m(0,1,0)},uSunI:{value:3},uPix:{value:.001},uTime:{value:0},uLowQ:{value:+!!e},...r},side:1,transparent:!0,depthWrite:!1,fog:!1,blending:5,blendSrc:201,blendDst:205}),a=new g(f,i);a.frustumCulled=!1,a.onBeforeRender=(e,t,n)=>{i.uniforms.uCam.value.copy(n.position).sub(a.position).divideScalar(a.userData.rad||1)},this.meshes.set(t,a),this.group.add(a)};h(`earth`,T,{uPole:{value:new m(0,Math.sin(Math.PI/6),-Math.cos(Math.PI/6))}}),h(`moon`,E,{uTint:{value:new m(1,1,1)},uMars:{value:0},uKind:{value:0},uFace:H(0,0,1)}),h(`mars`,E,{uTint:{value:new m(1,1,1)},uMars:{value:1},uKind:{value:1},uFace:H(0,0,1)}),h(`mercury`,E,{uTint:{value:new m(1,1,1)},uMars:{value:0},uKind:{value:2},uFace:H(0,0,1)}),h(`pluto`,E,{uTint:{value:new m(1,1,1)},uMars:{value:0},uKind:{value:3},uFace:H(0,0,1)}),h(`venus`,D,U({c0:[.96,.9,.72],c1:[.86,.76,.52],c2:[.98,.95,.85],bands:3,contrast:.35,turb:1.6,pole:new m(.1,1,.2),atm:[1,.92,.7],atmR:1.035})),h(`jupiter`,D,U({c0:[.95,.86,.68],c1:[.62,.3,.12],c2:[.32,.15,.07],bands:9,contrast:1,turb:.5,pole:new m(.05,1,.1),spot:[-.38,.13,1,1],spotCol:[.85,.32,.16],atm:[.9,.8,.65],atmR:1.012})),h(`saturn`,D,U({c0:[.96,.85,.58],c1:[.8,.64,.38],c2:[.66,.5,.3],bands:8,contrast:.7,turb:.25,pole:new m(.45,1,.35),atm:[.95,.88,.7],atmR:1.012,ring:[1.24,2.27]})),h(`uranus`,D,U({c0:[.3,.74,.84],c1:[.24,.64,.76],c2:[.46,.84,.9],bands:5,contrast:.25,turb:.2,pole:new m(1,.15,.2),atm:[.6,.9,1],atmR:1.02})),h(`neptune`,D,U({c0:[.12,.27,.9],c1:[.07,.17,.66],c2:[.62,.74,1],bands:6,contrast:.6,turb:.6,pole:new m(.3,1,.1),spot:[-.35,.09,.85,1],spotCol:[.1,.16,.42],atm:[.3,.5,1],atmR:1.02})),h(`sun`,O);let x=this.meshes.size;this.pointPos=new Float32Array(x*3),this.pointCol=new Float32Array(x*3);let S=new o;S.setAttribute(`position`,new u(this.pointPos,3)),S.setAttribute(`color`,new u(this.pointCol,3));let w=document.createElement(`canvas`);w.width=w.height=32;let k=w.getContext(`2d`),A=k.createRadialGradient(16,16,0,16,16,16);A.addColorStop(0,`rgba(255,255,255,1)`),A.addColorStop(.35,`rgba(255,255,255,0.6)`),A.addColorStop(1,`rgba(255,255,255,0)`),k.fillStyle=A,k.fillRect(0,0,32,32),this.points=new i(S,new v({size:9,sizeAttenuation:!1,vertexColors:!0,map:new a(w),transparent:!0,depthWrite:!1,blending:2,fog:!1})),this.points.frustumCulled=!1,this.points.renderOrder=-2,this.group.add(this.points);let j=e?140:260;this.dustBase=new Float32Array(j*3);for(let e=0;e<j*3;e++)this.dustBase[e]=(Math.random()-.5)*700;this.dustPos=new Float32Array(j*3);let M=new d;M.instanceCount=j,M.setAttribute(`position`,new s([0,0,0,1,0,0],3)),M.setAttribute(`origin`,new p(this.dustPos,3).setUsage(y));let N=new c({vertexShader:`attribute vec3 origin; uniform vec3 tail; varying float vA;
+        void main(){
+          vA = 0.55 * (1.0 - position.x);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(origin + position.x * tail, 1.0);
+        }`,fragmentShader:`uniform float uK; varying float vA; void main(){ gl_FragColor = vec4(vec3(0.7, 0.8, 1.0) * vA * uK, 1.0); }`,uniforms:{uK:{value:0},tail:{value:new m}},transparent:!0,depthWrite:!1,blending:2,fog:!1});this.dust=new _(M,N),this.dust.frustumCulled=!1,this.group.add(this.dust)}update(e,t,n,r,i,a,o,s,c,l){let u=e.find(e=>e.key===`sun`),d=2*Math.tan(r.fov*Math.PI/360)/Math.max(1,l);this.order.length=e.length;for(let t=0;t<e.length;t++)this.order[t]=e[t];this.order.sort((e,n)=>n.pos.distanceToSquared(t)-e.pos.distanceToSquared(t)),this.order.forEach((e,r)=>{let a=this.meshes.get(e.key),o=this.tmp.copy(e.pos).sub(t),s=o.length(),l=x(s),f=e.r*l;a.position.copy(n).addScaledVector(o,l),a.scale.setScalar(f*B[e.key]),a.renderOrder=-30+r*2;let p=a.material.uniforms;if(a.userData.rad=f,p.uSun.value.copy(u.pos).sub(e.pos).normalize(),p.uFace&&p.uFace.value.copy(e.pos).negate().normalize(),e.key===`saturn`){let e=p.uFace.value;p.uPole.value.set(0,1,0).addScaledVector(e,-e.y).normalize().applyAxisAngle(e,.26).multiplyScalar(Math.cos(.47)).addScaledVector(e,Math.sin(.47)).normalize()}p.uSunI.value=c*3,p.uPix.value=d,p.uTime.value=i;let m=Math.atan2(e.r,Math.max(s,1))/d,g=1-h.smoothstep(m,1.2,4),_=this.tmp.copy(e.pos).sub(t).normalize().multiplyScalar(Math.min(s*l,14e5)).add(n),v=r*3;this.pointPos[v]=_.x,this.pointPos[v+1]=_.y,this.pointPos[v+2]=_.z;let y=V[e.key];this.pointCol[v]=y[0]*g,this.pointCol[v+1]=y[1]*g,this.pointCol[v+2]=y[2]*g});let f=this.tmp.copy(u.pos).sub(t).normalize();this.stars.material.uniforms.uSun.value.copy(f),this.starPts.material.uniforms.uSun.value.copy(f);let p=Math.min(1,c);this.stars.material.uniforms.uGlare.value=p,this.starPts.material.uniforms.uGlare.value=p,this.points.geometry.attributes.position.needsUpdate=!0,this.points.geometry.attributes.color.needsUpdate=!0;let m=60+90*Math.log10(1+s/300),g=Math.min(60,m*.06),_=this.dustBase,v=this.dustPos,y=this.dust.material.uniforms;y.uK.value=h.smoothstep(s,200,3e3)*.28,this.dust.visible=y.uK.value>0;let b=o.x*m*a,S=o.y*m*a,C=o.z*m*a;for(let e=0;e<_.length;e+=3){_[e]-=b,_[e+1]-=S,_[e+2]-=C;for(let t=e;t<e+3;t++)_[t]>350?_[t]-=700:_[t]<-350&&(_[t]+=700);this.dust.visible&&(v[e]=n.x+_[e],v[e+1]=n.y+_[e+1],v[e+2]=n.z+_[e+2])}this.dust.visible&&(y.tail.value.copy(o).multiplyScalar(g),this.dust.geometry.attributes.origin.needsUpdate=!0)}};export{W as SpaceView,z as makeStarField};

@@ -1,4 +1,4 @@
-import{Qt as e,ct as t}from"./three-BMEwJAW3.js";function n(n,r,i=new e){let a=t.degToRad(n),o=t.degToRad(r-150),s=Math.sin(a),c=Math.cos(a),l=Math.sqrt(.75);return i.set(c*Math.sin(o),s*.5+c*Math.cos(o)*l,-s*l+c*Math.cos(o)*.5)}var r=e=>({uDay:{value:e.day},uNight:{value:e.night},uCloud:{value:e.cloud}}),i=e=>`
+import{ft as e,in as t}from"./three-By6aDKXJ.js";function n(n,r,i=new t){let a=e.degToRad(n),o=e.degToRad(r-150),s=Math.sin(a),c=Math.cos(a),l=Math.sqrt(.75);return i.set(c*Math.sin(o),s*.5+c*Math.cos(o)*l,-s*l+c*Math.cos(o)*.5)}var r=e=>({uDay:{value:e.day},uNight:{value:e.night},uCloud:{value:e.cloud}}),i=e=>`
   ${e}
   uniform vec3 uPole; uniform sampler2D uDay, uNight, uCloud;
   const float ATM = 1.025, PI = 3.14159265;

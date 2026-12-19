@@ -234,7 +234,13 @@
     "clouds/cumulus_a_s.webp": 522382,
     "clouds/cumulus_a.webp": 1565048,
     "clouds/cumulus_b_s.webp": 289028,
-    "clouds/cumulus_b.webp": 757380
+    "clouds/cumulus_b.webp": 757380,
+    "earth/cloud_s.webp": 331286,
+    "earth/cloud.webp": 806292,
+    "earth/day_s.webp": 187836,
+    "earth/day.webp": 618442,
+    "earth/night_s.webp": 53510,
+    "earth/night.webp": 156416
   },
   "hash": {
     "a10.glb": "2341350754",
@@ -471,6 +477,12 @@
     "clouds/cumulus_a_s.webp": "29f6fe740c",
     "clouds/cumulus_a.webp": "e15f7555da",
     "clouds/cumulus_b_s.webp": "c38447cf23",
-    "clouds/cumulus_b.webp": "72467153e3"
+    "clouds/cumulus_b.webp": "72467153e3",
+    "earth/cloud_s.webp": "e27ae88db7",
+    "earth/cloud.webp": "8009270b1f",
+    "earth/day_s.webp": "ae10b1ea31",
+    "earth/day.webp": "12a4173818",
+    "earth/night_s.webp": "dd052531fd",
+    "earth/night.webp": "7ce19a5b7b"
   }
 }

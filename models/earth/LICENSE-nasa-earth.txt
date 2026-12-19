@@ -1,0 +1,11 @@
+宇宙から見た地球の絵（day / night）の元の写真
+Source photographs of the Earth textures in this folder
+
+- day*.webp   : "Blue Marble: Next Generation" (December 2004, topography and bathymetry).
+                Credit: NASA Earth Observatory. https://science.nasa.gov/earth/earth-observatory/
+                色・海・北極の氷を描き直している（modified: colors, ocean and Arctic sea ice were repainted）
+- night*.webp : "Black Marble" 2016. Credit: NASA Earth Observatory.
+                町の灯りだけを取り出している（modified: only the city lights were kept）
+- cloud*.webp : このゲームのために計算で作った絵。写真ではない（generated for this game, not a photograph）
+
+NASA はこのゲームに関わっておらず、推薦もしていない。NASA does not endorse this game.

@@ -230,7 +230,11 @@
     "audio/uiClick.m4a": 5346,
     "audio/uiConfirm.m4a": 8549,
     "audio/uiHover.m4a": 5164,
-    "audio/viewer.m4a": 691699
+    "audio/viewer.m4a": 691699,
+    "clouds/cumulus_a_s.webp": 522382,
+    "clouds/cumulus_a.webp": 1565048,
+    "clouds/cumulus_b_s.webp": 289028,
+    "clouds/cumulus_b.webp": 757380
   },
   "hash": {
     "a10.glb": "2341350754",
@@ -463,6 +467,10 @@
     "audio/uiClick.m4a": "add59c84d3",
     "audio/uiConfirm.m4a": "3a7a8ced40",
     "audio/uiHover.m4a": "ab70206760",
-    "audio/viewer.m4a": "7f20fdee48"
+    "audio/viewer.m4a": "7f20fdee48",
+    "clouds/cumulus_a_s.webp": "29f6fe740c",
+    "clouds/cumulus_a.webp": "e15f7555da",
+    "clouds/cumulus_b_s.webp": "c38447cf23",
+    "clouds/cumulus_b.webp": "72467153e3"
   }
 }

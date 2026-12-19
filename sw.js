@@ -6,8 +6,8 @@
 // - モデル（.glb）と models/sea/（潜水艇の生き物）はここでは扱わない。src/net.ts が自分で Cache Storage（tomcat-models-v1）に入れている
 // - 新しい版を入れる時、assets/ の部品（名前に中身の印入り）は前の版の保存にあればそれを写す。変わった部品だけ取りに行く
 // - 新しい版が来たら古い画面の保存だけを消す。モデルの保存は消さない
-const VERSION = "af1102d076";
-const FILES = ["app.webmanifest","apple-touch-icon.png","assets/fish-kit-BuWoewGW.js","assets/flightEntry-DFoAjMw_.js","assets/index-BCQHF704.js","assets/index-XvfHVEo6.css","assets/net-DAu8Tumg.js","assets/quizView-B3yuHuW0.js","assets/quizView-CcQdsGmP.css","assets/rolldown-runtime-P3Pd_6ND.js","assets/seaEntry-BhBu4-7l.js","assets/seaEntry-Df6XmJB9.css","assets/shrimp-kit-Bk6Zlp_H.js","assets/spaceFindsView-BepkcBVD.js","assets/spaceView-uVlsLPyj.js","assets/squid-kit-JZrf_pWh.js","assets/stars-Dz3l1wfM.js","assets/three-EVobA4pL.js","assets/view-Bs8cmFV0.css","assets/view-CVa7aSAt.js","assets/visibleGroup-DZQc9YAo.js","favicon.svg","icon-192.png","icon-512.png","index.html","models/manifest.json","title/f14_title.webp"];
+const VERSION = "26a34ef64f";
+const FILES = ["app.webmanifest","apple-touch-icon.png","assets/fish-kit-D8ecCsUs.js","assets/flightEntry-Ci96-bng.js","assets/index-B7hGKKfu.js","assets/index-XvfHVEo6.css","assets/net-DJkefZK8.js","assets/quizView-CcQdsGmP.css","assets/quizView-CtpOKqLH.js","assets/rolldown-runtime-P3Pd_6ND.js","assets/seaEntry-BqsA_bza.js","assets/seaEntry-Df6XmJB9.css","assets/shrimp-kit-BYbVM-CU.js","assets/spaceFindsView-DyVIPbtZ.js","assets/spaceView-B-THBJYx.js","assets/squid-kit-C9ed4Ypv.js","assets/stars-ByYbVmjW.js","assets/three-BMEwJAW3.js","assets/view-Bs8cmFV0.css","assets/view-CdAxD_-W.js","assets/visibleGroup-BV-jUX1m.js","favicon.svg","icon-192.png","icon-512.png","index.html","models/manifest.json","title/f14_title.webp"];
 const SHELL = `tomcat-shell-${VERSION}`;
 const MANIFEST = 'models/manifest.json';
 // Vary の付いた返事を ignoreVary なしで探すと見つからず、オフラインで JS が読めなくなる
@@ -50,6 +50,7 @@ self.addEventListener('fetch', event => {
   if (url.pathname.endsWith('.glb')) return; // モデルは src/net.ts に任せる
   if (url.pathname.includes('/models/sea/')) return; // 潜水艇の生き物（絵・json も）も src/net.ts に任せる
   if (url.pathname.includes('/models/audio/')) return; // 曲・効果音も src/net.ts に任せる
+  if (url.pathname.includes('/models/clouds/')) return; // 雲の絵も src/net.ts に任せる
 
   if (url.pathname.endsWith(`/${MANIFEST}`)) {
     event.respondWith((async () => {

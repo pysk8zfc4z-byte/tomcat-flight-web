@@ -6,8 +6,8 @@
 // - モデル（.glb）と models/sea/（潜水艇の生き物）はここでは扱わない。src/net.ts が自分で Cache Storage（tomcat-models-v1）に入れている
 // - 新しい版を入れる時、assets/ の部品（名前に中身の印入り）は前の版の保存にあればそれを写す。変わった部品だけ取りに行く
 // - 新しい版が来たら古い画面の保存だけを消す。モデルの保存は消さない
-const VERSION = "7636fdf749";
-const FILES = ["app.webmanifest","apple-touch-icon.png","assets/fish-kit-D8ecCsUs.js","assets/flightEntry-BFdWwbwK.js","assets/index-CNQjuvTX.js","assets/index-XvfHVEo6.css","assets/net-B_ug-MGf.js","assets/quizView-BK2bFyB8.js","assets/quizView-CcQdsGmP.css","assets/rolldown-runtime-P3Pd_6ND.js","assets/seaEntry-CUGxT3UD.js","assets/seaEntry-Df6XmJB9.css","assets/shrimp-kit-BYbVM-CU.js","assets/spaceFindsView-DyVIPbtZ.js","assets/spaceView-CN0FYwif.js","assets/squid-kit-C9ed4Ypv.js","assets/stars-ByYbVmjW.js","assets/three-BMEwJAW3.js","assets/view-Bs8cmFV0.css","assets/view-D81PbT9U.js","assets/visibleGroup-BV-jUX1m.js","favicon.svg","icon-192.png","icon-512.png","index.html","models/manifest.json","title/f14_title.webp"];
+const VERSION = "7c77a8c13e";
+const FILES = ["app.webmanifest","apple-touch-icon.png","assets/earthLook-lcZBEn5E.js","assets/fish-kit-D8ecCsUs.js","assets/flightEntry-DiTHDurc.js","assets/index-C-YhFbOK.css","assets/index-nX6LoA7u.js","assets/net-AKlp52aa.js","assets/openingSea-Mv0jZM0O.js","assets/openingSpace-B61zc_qX.js","assets/quizView-CcQdsGmP.css","assets/quizView-Ctyk21Mm.js","assets/rolldown-runtime-P3Pd_6ND.js","assets/seaEntry-DbTYz4hD.js","assets/seaEntry-Df6XmJB9.css","assets/shrimp-kit-BYbVM-CU.js","assets/spaceFindsView-DyVIPbtZ.js","assets/spaceView-Dwa2t312.js","assets/squid-kit-C9ed4Ypv.js","assets/stars-ByYbVmjW.js","assets/subModel-BoUIYJdZ.js","assets/three-BMEwJAW3.js","assets/view-Bs8cmFV0.css","assets/view-C-vkhkyh.js","assets/visibleGroup-BV-jUX1m.js","favicon.svg","icon-192.png","icon-512.png","index.html","models/manifest.json","title/f14_title.webp"];
 const SHELL = `tomcat-shell-${VERSION}`;
 const MANIFEST = 'models/manifest.json';
 // Vary の付いた返事を ignoreVary なしで探すと見つからず、オフラインで JS が読めなくなる

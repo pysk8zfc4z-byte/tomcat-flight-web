@@ -1,4 +1,4 @@
-import{a as e,o as t,r as n,s as r}from"./constellations-Blo6382c.js";import{Ct as i,D as a,E as o,H as s,Nt as c,Qt as l,T as u,X as d,Xt as f,Y as p,Zt as m,ct as h,dt as g,it as _,wt as v,z as y,zt as b}from"./three-EVobA4pL.js";import{i as x}from"./index-BzZCX1TD.js";var S=`
+import{a as e,o as t,r as n,s as r}from"./constellations-Blo6382c.js";import{Ct as i,D as a,E as o,H as s,Nt as c,Qt as l,T as u,X as d,Xt as f,Y as p,Zt as m,ct as h,dt as g,it as _,wt as v,z as y,zt as b}from"./three-EVobA4pL.js";import{i as x}from"./index-DvImLAks.js";var S=`
   float hash3(vec3 p){ p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
   float vnoise(vec3 x){
     vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);

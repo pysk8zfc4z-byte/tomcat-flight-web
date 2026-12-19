@@ -240,7 +240,21 @@
     "earth/day_s.webp": 187836,
     "earth/day.webp": 618442,
     "earth/night_s.webp": 53510,
-    "earth/night.webp": 156416
+    "earth/night.webp": 156416,
+    "relief/f14_body_s.webp": 83124,
+    "relief/f14_body.webp": 185230,
+    "relief/f14_wing_s.webp": 51190,
+    "relief/f14_wing.webp": 103766,
+    "relief/f18_body_s.webp": 91318,
+    "relief/f18_body.webp": 195844,
+    "relief/f18_fin_s.webp": 26618,
+    "relief/f18_fin.webp": 57322,
+    "relief/f18_side_s.webp": 64334,
+    "relief/f18_side.webp": 138546,
+    "relief/f35_body_s.webp": 75442,
+    "relief/f35_body.webp": 168236,
+    "relief/f35_under_s.webp": 64434,
+    "relief/f35_under.webp": 141472
   },
   "hash": {
     "a10.glb": "2341350754",
@@ -483,6 +497,20 @@
     "earth/day_s.webp": "ae10b1ea31",
     "earth/day.webp": "12a4173818",
     "earth/night_s.webp": "dd052531fd",
-    "earth/night.webp": "7ce19a5b7b"
+    "earth/night.webp": "7ce19a5b7b",
+    "relief/f14_body_s.webp": "be6efd0fb6",
+    "relief/f14_body.webp": "4e3b9c4ccd",
+    "relief/f14_wing_s.webp": "6ea4d8cb33",
+    "relief/f14_wing.webp": "ac671eac43",
+    "relief/f18_body_s.webp": "d4c8cd4a8b",
+    "relief/f18_body.webp": "e47c9907ea",
+    "relief/f18_fin_s.webp": "3e91ab8f8f",
+    "relief/f18_fin.webp": "fae152dd78",
+    "relief/f18_side_s.webp": "376d1835de",
+    "relief/f18_side.webp": "c20271e707",
+    "relief/f35_body_s.webp": "ae17689c94",
+    "relief/f35_body.webp": "441aab2d40",
+    "relief/f35_under_s.webp": "7b5726fde3",
+    "relief/f35_under.webp": "34c3545058"
   }
 }

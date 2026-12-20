@@ -1,0 +1,1 @@
+import{J as e}from"./three-BKXoqvTK.js";var t=class extends e{updateMatrixWorld(e){this.visible?super.updateMatrixWorld(e):this.matrixWorldNeedsUpdate=!0}};function n(n){n.updateMatrixWorld===e.prototype.updateMatrixWorld&&(n.updateMatrixWorld=t.prototype.updateMatrixWorld)}export{n,t};

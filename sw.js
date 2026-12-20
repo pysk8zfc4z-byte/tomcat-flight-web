@@ -6,8 +6,8 @@
 // - モデル（.glb）と models/sea/（潜水艇の生き物）はここでは扱わない。src/net.ts が自分で Cache Storage（tomcat-models-v1）に入れている
 // - 新しい版を入れる時、assets/ の部品（名前に中身の印入り）は前の版の保存にあればそれを写す。変わった部品だけ取りに行く
 // - 新しい版が来たら古い画面の保存だけを消す。モデルの保存は消さない
-const VERSION = "fdabfb64e5";
-const FILES = ["app.webmanifest","apple-touch-icon.png","assets/earthLook-0SUQ5n7l.js","assets/fish-kit-C7rcu2y9.js","assets/flightEntry-DlvAj6yT.js","assets/index-C-YhFbOK.css","assets/index-CYURfMQB.js","assets/net-Ce5YClpP.js","assets/openingSea-XXyDum_b.js","assets/openingSpace-D4OZqMvJ.js","assets/quizView-7RlhMR2t.js","assets/quizView-CcQdsGmP.css","assets/rolldown-runtime-P3Pd_6ND.js","assets/seaEntry-Df6XmJB9.css","assets/seaEntry-M3XEP084.js","assets/seaView-BiLJyZ7O.js","assets/shoalWorker-BeKzdR95.js","assets/shrimp-kit-Dkhb3zpQ.js","assets/spaceFindsView-CNdZEBXl.js","assets/spaceView-hnzPo-5j.js","assets/squid-kit-C2fpidij.js","assets/stars-DXukVnc4.js","assets/three-By6aDKXJ.js","assets/view-Bs8cmFV0.css","assets/view-BxarCxJr.js","assets/visibleGroup-BxUy2xIM.js","favicon.svg","icon-192.png","icon-512.png","index.html","models/manifest.json","title/f14_title.webp"];
+const VERSION = "532be59e7a";
+const FILES = ["app.webmanifest","apple-touch-icon.png","assets/fish-kit-B5WTxQ_0.js","assets/flightEntry-CQ-C7oBb.js","assets/index-CmQvhAuv.js","assets/index-D0KVMh_h.css","assets/net-jAmJRPDg.js","assets/openingSpace-D1MLTlBR.js","assets/paintWorker-DPMH1WiL.js","assets/quizView-BZ6fGYz6.js","assets/quizView-Debt6-iI.css","assets/rolldown-runtime-P3Pd_6ND.js","assets/seaEntry-Df6XmJB9.css","assets/seaEntry-Dr2LKAb5.js","assets/shoalWorker-BeKzdR95.js","assets/shrimp-kit-Bj5ccuTn.js","assets/spaceFindsView-D1r54AYt.js","assets/spaceView-CUPoqz8Y.js","assets/squid-kit-NvyEhsns.js","assets/stars-CqhISZA1.js","assets/three-BKXoqvTK.js","assets/view-Bv6RJT1y.css","assets/view-BvyOQjgi.js","assets/visibleGroup-C2BrVD0N.js","favicon.svg","icon-192.png","icon-512.png","index.html","models/manifest.json","title/f14_title.webp"];
 const SHELL = `tomcat-shell-${VERSION}`;
 const MANIFEST = 'models/manifest.json';
 // Vary の付いた返事を ignoreVary なしで探すと見つからず、オフラインで JS が読めなくなる

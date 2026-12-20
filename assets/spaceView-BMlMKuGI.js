@@ -1,6 +1,29 @@
-import{$ as e,At as t,E as n,Gt as r,O as i,T as a,V as o,W as s,an as c,et as l,gt as u,in as d,kt as f,lt as p,on as m,pt as h,zt as g}from"./three-BKXoqvTK.js";import{t as _}from"./visibleGroup-C2BrVD0N.js";import{A as v,D as y,k as b,w as x}from"./stars-CqhISZA1.js";var S=e=>({uDay:{value:e.day},uNight:{value:e.night},uCloud:{value:e.cloud}}),C=e=>`
+import{$ as e,At as t,Bt as n,E as r,Kt as i,O as a,T as o,V as s,W as c,an as l,et as u,gt as d,kt as f,lt as p,on as m,pt as h,sn as g,zt as _}from"./three-BJM-ZCiw.js";import{t as v}from"./visibleGroup-BGHkW0I8.js";import{A as y,D as b,k as x,w as S}from"./stars-fK-pAovL.js";var C=e=>({uDay:{value:e.day},uNight:{value:e.night},uCloud:{value:e.cloud}}),w=`
+  uniform sampler2D uCells, uCoast;
+  uniform bool uHasCoast;
+  float landAt(vec2 uv) {
+    vec2 xy = vec2(fract(uv.x), clamp(uv.y, 0.0, 0.999999)) * vec2(textureSize(uCells, 0));
+    vec2 tile = floor(texelFetch(uCells, ivec2(xy), 0).rg * 255.0 + 0.5);
+    return textureLod(uCoast, (tile * 18.0 + 1.0 + fract(xy) * 16.0) / vec2(textureSize(uCoast, 0)), 0.0).r;
+  }
+  void coastDetail(inout vec3 alb, inout float water, vec2 uv, float fp) {
+    float close = 1.0 - smoothstep(0.0006, 0.0026, fp);
+    // 北極海の海氷は元の写真を保つ。
+    close *= smoothstep(0.065, 0.14, uv.y) * (1.0 - smoothstep(0.86, 0.94, uv.y));
+    if (!uHasCoast || close < 0.001) return;
+    float land = landAt(uv);
+    vec3 beach = vec3(0.004, 0.032, 0.060);
+    vec3 sea = mix(beach, alb, water);
+    vec3 ground = mix(alb, vec3(0.038, 0.059, 0.024), water);
+    // 細い半島と島にも陸の色を戻す。写真と海岸線の解像度の差で海に陸の色がにじむ所は浅瀬に。
+    ground = ground * vec3(1.09, 1.17, 1.0) + vec3(0.003, 0.006, 0.001);
+    alb = mix(alb, mix(sea, ground, land), close);
+    water = mix(water, 1.0 - land, close);
+  }
+`,T=(e,t=!1)=>`
   ${e}
   uniform vec3 uPole; uniform sampler2D uDay, uNight, uCloud;
+  ${t?w:``}
   const float ATM = 1.025, PI = 3.14159265;
   vec2 earthUV(vec3 p){
     vec3 m = vec3(0.0, -uPole.z, uPole.y);   // 家の経度の、赤道の点
@@ -33,11 +56,12 @@ import{$ as e,At as t,E as n,Gt as r,O as i,T as a,V as o,W as s,an as c,et as l
       float homeA = acos(clamp(p.y, -1.0, 1.0));
       vec3 alb = textureGrad(uDay, uv, gx, gy).rgb;
       float water = smoothstep(0.45, 0.78, (alb.b - alb.r) / (alb.b + alb.r + 0.0015));
+      ${t?`coastDetail(alb, water, uv, fp);`:``}
       // 絵の 1 画素（約 10 km）より近づいたら、地面に細かい濃淡を足す
       float near = 1.0 - smoothstep(0.0006, 0.003, fp);
       if (near > 0.0) alb *= 1.0 + (1.0 - water) * near * (fbm(p * 420.0, uLowQ > 0.5 ? 3 : 5, fp * 420.0) - 0.5) * 0.9;
       // 家の北の架空の大陸（半径 約 150 km。形は飛ぶ時の大陸の大きさだけを合わせた）
-      if (homeA < 0.08) {
+      if (${t?`false`:`homeA < 0.08`}) {
         float ca = acos(clamp(dot(p, normalize(vec3(0.0, 1.0, -0.033))), -1.0, 1.0));
         float land = 0.022 - ca + (fbm(p * 62.0 + 2.0, 8, fp * 62.0) - 0.5) * 0.085;
         land = min(land, (homeA - 0.0115) * 1.2 + (fbm(p * 300.0 + 4.0, 4, fp * 300.0) - 0.5) * 0.006);   // 家のまわりは海
@@ -50,7 +74,7 @@ import{$ as e,At as t,E as n,Gt as r,O as i,T as a,V as o,W as s,an as c,et as l
         water *= 1.0 - mask;
       }
       // 雲。日の側の雲と比べて、日の当たる側を明るく・反対側を暗く（厚みが見える）。地面には影が落ちる
-      float calm = mix(0.35, 1.0, smoothstep(0.03, 0.12, homeA));   // 家の上は薄く（飛んでいた海と島が見えるように）
+      float calm = ${t?`mix(0.26, 0.57, smoothstep(0.0004, 0.0025, fp))`:`mix(0.35, 1.0, smoothstep(0.03, 0.12, homeA))`};
       float cv = cloudMap(uv), cs = cv, relief = 0.0;
       if (uLowQ < 0.5) {
         vec2 us = earthUV(normalize(p + uSun * 0.005));
@@ -80,6 +104,8 @@ import{$ as e,At as t,E as n,Gt as r,O as i,T as a,V as o,W as s,an as c,et as l
         lit += (mix(vec3(1.0, 0.50, 0.16), vec3(1.0, 0.82, 0.55), lamp) * (lamp * lamp * 2.6 + lamp * 0.34)) * night * (1.0 - cover * 0.72);
         lit += (alb * 0.030 + vec3(0.0006, 0.0018, 0.0046)) * night;
       }
+      ${t?`// 夜も海岸線が読めるよう、月光に照らされた海に青み、陸に淡い起伏を残す。
+      lit += night * mix(vec3(0.035, 0.057, 0.097) + alb * 0.06, vec3(0.009, 0.026, 0.069), water);`:``}
       // 雲の色：厚い所ほど白い。夜の側はかすかに青い
       vec3 cloudCol = vec3(0.95, 0.965, 1.0) * sunC * (shade * (0.30 + 0.34 * cv) * (1.0 + relief * 1.8) + 0.015 * day) + vec3(0.004, 0.006, 0.011);
       lit = mix(lit, cloudCol, cover * 0.96);
@@ -95,9 +121,10 @@ import{$ as e,At as t,E as n,Gt as r,O as i,T as a,V as o,W as s,an as c,et as l
     // 縁の青い輪（見た目のために厚め）。遠くからでも地球のまわりに青い輪が見える
     float rim = 1.0 - exp(-tau2 * 12.0);
     col += vec3(0.20, 0.50, 1.0) * rim * rim * smoothstep(-0.2, 0.25, sunMid) * uSunI * 0.24;
+    ${t?`col += vec3(0.044, 0.20, 0.53) * rim * rim * (1.0 - sunA);`:``}
     gl_FragColor = vec4(clamp(col, vec3(0.0), vec3(30.0)), hit ? 1.0 : 0.0);
   }
-`,w=`
+`,E=`
   float hash3(vec3 p){ p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
   float vnoise(vec3 x){
     vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
@@ -122,17 +149,17 @@ import{$ as e,At as t,E as n,Gt as r,O as i,T as a,V as o,W as s,an as c,et as l
     h = sqrt(h);
     return vec2(-b - h, -b + h);
   }
-`,T=`
+`,D=`
   varying vec3 vP;
   // 包む球の奥が far より遠いと切れて穴が開く（太陽のそばで包む球の中に入った時）。色は画素ごとに球と交わる計算で出すので、深さは far の手前へ寄せてよい
   void main(){ vP = position * OUTER; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position.z = min(gl_Position.z, gl_Position.w * 0.99999); }
-`,E=`
+`,O=`
   precision highp float;
   uniform vec3 uCam; uniform vec3 uSun; uniform float uSunI; uniform float uPix; uniform float uTime; uniform float uLowQ;   // uLowQ：低画質（1）
   varying vec3 vP;
-  ${w}
-`,D=`
   ${E}
+`,k=`
+  ${O}
   uniform vec3 uPole;
   const float ATM = 1.025;
   float gTown = 0.0;   // earthColor が書く夜の町の明るさ
@@ -262,8 +289,8 @@ import{$ as e,At as t,E as n,Gt as r,O as i,T as a,V as o,W as s,an as c,et as l
     col += vec3(0.3, 0.58, 1.0) * rim * smoothstep(-0.2, 0.25, sunMid) * uSunI * 0.3;
     gl_FragColor = vec4(min(col, vec3(30.0)), hit ? 1.0 : 0.0);
   }
-`,O=`
-  ${E}
+`,A=`
+  ${O}
   uniform vec3 uTint; uniform float uMars; uniform float uKind; uniform vec3 uFace;   // uKind：0 月・2 水星・3 冥王星（火星は uMars）。uFace：地球の方の面（行くと見える面）
   // クレーター：3 次元の格子ごとに 1 つ。鉢の内側は法線を中へ、縁は外へ傾ける（日の当たり方で凹んで見える）
   // keep：その升にクレーターを置く割合（2026-12-05 本人「惑星がブツブツが多くて集合体恐怖症の人が苦手な感じ」で、細かい段をやめて数を減らした。
@@ -377,8 +404,8 @@ import{$ as e,At as t,E as n,Gt as r,O as i,T as a,V as o,W as s,an as c,et as l
     if (uMars > 0.5) col += vec3(1.0, 0.55, 0.38) * (1.0 - exp(-L * 9.0)) * smoothstep(-0.2, 0.3, sunMid) * uSunI * 0.25;
     gl_FragColor = vec4(min(col, vec3(30.0)), hit ? 1.0 : 0.0);
   }
-`,k=`
-  ${E}
+`,j=`
+  ${O}
   uniform vec3 uPole;                 // 自転の軸
   uniform vec3 uFace;                 // 地球の方の面（大きな斑点をここに）
   uniform vec3 uC0; uniform vec3 uC1; uniform vec3 uC2;   // 縞の色（明るい帯・暗い帯・濃い所）
@@ -497,8 +524,8 @@ import{$ as e,At as t,E as n,Gt as r,O as i,T as a,V as o,W as s,an as c,et as l
     }
     gl_FragColor = vec4(min(col, vec3(30.0)), alpha);
   }
-`,A=`
-  ${E}
+`,M=`
+  ${O}
   void main(){
     vec3 o = uCam, d = normalize(vP - uCam);
     vec2 hp = sphere(o, d, 1.0);
@@ -535,7 +562,7 @@ import{$ as e,At as t,E as n,Gt as r,O as i,T as a,V as o,W as s,an as c,et as l
     }
     gl_FragColor = vec4(min(col, vec3(40.0)), hit ? 1.0 : 0.0);
   }
-`,j=new c(...v(...y.pole)).normalize(),M=new c(...v(...y.center)).normalize(),N=e=>`vec3(${e.x.toFixed(5)}, ${e.y.toFixed(5)}, ${e.z.toFixed(5)})`,P=N(j),F=N(M),I=`
+`,N=new m(...y(...b.pole)).normalize(),P=new m(...y(...b.center)).normalize(),F=e=>`vec3(${e.x.toFixed(5)}, ${e.y.toFixed(5)}, ${e.z.toFixed(5)})`,I=F(N),L=F(P),R=`
   varying vec3 vDir;
   void main(){
     vDir = position;
@@ -543,11 +570,11 @@ import{$ as e,At as t,E as n,Gt as r,O as i,T as a,V as o,W as s,an as c,et as l
     gl_Position = projectionMatrix * vec4(v.xyz, 1.0);
     gl_Position.z = gl_Position.w * 0.99999;
   }
-`,L=`
+`,z=`
   precision highp float;
   varying vec3 vDir;
   uniform vec3 uSun; uniform float uGlare; uniform float uLow;
-  ${w}
+  ${E}
   // 細かい星（1 画素ほど）：格子ごとに 1 つ。暗い
   float tiny(vec3 dir, float scale, float th){
     vec3 sp = dir * scale, cell = floor(sp);
@@ -558,7 +585,7 @@ import{$ as e,At as t,E as n,Gt as r,O as i,T as a,V as o,W as s,an as c,et as l
   }
   void main(){
     vec3 dir = normalize(vDir);
-    vec3 gn = ${P}, gc = ${F};
+    vec3 gn = ${I}, gc = ${L};
     float lat = asin(clamp(dot(dir, gn), -1.0, 1.0));
     vec3 inPlane = normalize(dir - gn * dot(dir, gn) + 1e-5);
     float lon = acos(clamp(dot(inPlane, gc), -1.0, 1.0));            // 中心からの角度 0〜π
@@ -593,7 +620,7 @@ import{$ as e,At as t,E as n,Gt as r,O as i,T as a,V as o,W as s,an as c,et as l
     col += vec3(1.0, 0.86, 0.66) * (pow(sd, 400.0) * 1.2 + pow(sd, 40.0) * 0.08 + pow(sd, 6.0) * 0.012) * uGlare;
     gl_FragColor = vec4(col, 1.0);
   }
-`,R=`
+`,B=`
   attribute float aSize; attribute vec3 aCol;
   uniform float uDpr; uniform vec3 uSun; uniform float uGlare;
   varying vec3 vCol; varying float vHalo;
@@ -607,7 +634,7 @@ import{$ as e,At as t,E as n,Gt as r,O as i,T as a,V as o,W as s,an as c,et as l
     vHalo = smoothstep(3.0, 7.0, aSize);
     gl_PointSize = aSize * uDpr;
   }
-`,z=`
+`,V=`
   precision highp float;
   varying vec3 vCol; varying float vHalo;
   void main(){
@@ -620,8 +647,8 @@ import{$ as e,At as t,E as n,Gt as r,O as i,T as a,V as o,W as s,an as c,et as l
     float cross = (exp(-abs(c.x) * 40.0) + exp(-abs(c.y) * 40.0)) * (1.0 - sqrt(r2)) * 0.18 * vHalo;
     gl_FragColor = vec4(vCol * (core + halo + cross), 1.0);
   }
-`;function B(e){let t=e>>>0;return()=>{t=t+0x6d2b79f5>>>0;let e=t;return e=Math.imul(e^e>>>15,e|1),e^=e+Math.imul(e^e>>>7,e|61),((e^e>>>14)>>>0)/4294967296}}function V(e){let t=B(20261204),n=b(),r=e+n.length,i=new Float32Array(r*3),a=new Float32Array(r),o=new Float32Array(r*3),s=j,l=[[.14,.5,.66,1],[.2,.8,.88,1],[.26,1,.95,.82],[.24,1,.72,.42],[.16,1,.5,.3]],u=new c,d=new c,f=new c;d.copy(M),f.crossVectors(s,d);let p=1.03,m=6.6,h=(e,t,n)=>{let r=10**(-.4*(t-m)),i=Math.min(4,.32*r**.38);a[e]=1.6+7.5*Math.min(1,i/4)**.7;let s=.75+.25*Math.min(1,i);o.set([(1+(n[1]-1)*s)*i,(1+(n[2]-1)*s)*i,(1+(n[3]-1)*s)*i],e*3)};for(let n=0;n<e;n++){if(t()<.5){let e=(t()-.5)*Math.PI*2*Math.sqrt(t()),n=(t()+t()+t()-1.5)*.12;u.copy(d).multiplyScalar(Math.cos(e)*Math.cos(n)).addScaledVector(f,Math.sin(e)*Math.cos(n)).addScaledVector(s,Math.sin(n))}else{let e=t()*2-1,n=t()*Math.PI*2,r=Math.sqrt(1-e*e);u.set(r*Math.cos(n),e,r*Math.sin(n))}i.set([u.x,u.y,u.z],n*3);let e=t(),r=m+Math.log(e+Math.exp(p*-3.0999999999999996)*(1-e))/p,a=t(),o=l[0];for(let e of l){if(a<e[0]){o=e;break}a-=e[0]}h(n,r,o)}let g={b:0,w:1,y:2,o:3,r:4};return n.forEach(([t,n,r,a],o)=>{let s=e+o;i.set(v(t,n),s*3),h(s,r-1,l[g[a??`w`]])}),{pos:i,size:a,col:o}}var H={earth:1.035,moon:1.02,mercury:1.02,venus:1.04,mars:1.03,jupiter:1.03,saturn:2.3,uranus:1.03,neptune:1.03,pluto:1.02,sun:3.2},U={earth:[.5,.75,1.6],moon:[1.4,1.38,1.3],mercury:[1.2,1.1,1],venus:[2.2,2,1.5],mars:[1.6,.6,.35],jupiter:[1.8,1.5,1.1],saturn:[1.8,1.6,1.1],uranus:[.9,1.5,1.6],neptune:[.6,.9,2],pluto:[1.1,.95,.8],sun:[8,6,3]},W=(e,t,n)=>({value:new c(e,t,n)});function G(e){return{uC0:W(e.c0[0],e.c0[1],e.c0[2]),uC1:W(e.c1[0],e.c1[1],e.c1[2]),uC2:W(e.c2[0],e.c2[1],e.c2[2]),uBands:{value:e.bands},uContrast:{value:e.contrast},uTurb:{value:e.turb},uPole:{value:e.pole.clone().normalize()},uSpot:{value:new m(...e.spot??[0,0,0,0])},uSpotCol:W(...e.spotCol??[1,1,1]),uAtmCol:W(...e.atm??[0,0,0]),uAtm:{value:e.atmR??1},uRing:{value:new d(...e.ring??[0,0])},uFace:W(0,0,1)}}var K=class{group=new _;meshes=new Map;stars;starPts;points;pointPos;pointCol;dust;dustPos;dustBase;tmp=new c;order=[];earth=null;constructor(d=!1,m=null){this.group.visible=!1;let h=new g({vertexShader:I,fragmentShader:L,side:1,depthWrite:!1,transparent:!0,fog:!1,uniforms:{uSun:{value:new c(0,1,0)},uGlare:{value:1},uLow:{value:+!!d}}});this.stars=new u(new r(1,48,24),h),this.stars.frustumCulled=!1,this.stars.renderOrder=-40,this.group.add(this.stars);let _=V(d?7e3:14e3),v=new n;v.setAttribute(`position`,new a(_.pos,3)),v.setAttribute(`aSize`,new a(_.size,1)),v.setAttribute(`aCol`,new a(_.col,3)),this.starPts=new f(v,new g({vertexShader:R,fragmentShader:z,transparent:!0,depthWrite:!1,fog:!1,blending:2,uniforms:{uDpr:{value:1},uSun:{value:new c(0,1,0)},uGlare:{value:1}}})),this.starPts.frustumCulled=!1,this.starPts.renderOrder=-39,this.starPts.onBeforeRender=e=>{this.starPts.material.uniforms.uDpr.value=e.getPixelRatio()},this.group.add(this.starPts);let y=d?48:72,b=new r(1,y,y/2),x=(e,t,n={})=>{let r=new g({vertexShader:T.replace(`OUTER`,H[e].toFixed(3)),fragmentShader:t,uniforms:{uCam:{value:new c},uSun:{value:new c(0,1,0)},uSunI:{value:3},uPix:{value:.001},uTime:{value:0},uLowQ:{value:+!!d},...n},side:1,transparent:!0,depthWrite:!1,fog:!1,blending:5,blendSrc:201,blendDst:205}),i=new u(b,r);i.frustumCulled=!1,i.onBeforeRender=(e,t,n)=>{r.uniforms.uCam.value.copy(n.position).sub(i.position).divideScalar(i.userData.rad||1)},this.meshes.set(e,i),this.group.add(i)};x(`earth`,D,{uPole:{value:new c(0,Math.sin(Math.PI/6),-Math.cos(Math.PI/6))}}),this.setEarth(m),x(`moon`,O,{uTint:{value:new c(1,1,1)},uMars:{value:0},uKind:{value:0},uFace:W(0,0,1)}),x(`mars`,O,{uTint:{value:new c(1,1,1)},uMars:{value:1},uKind:{value:1},uFace:W(0,0,1)}),x(`mercury`,O,{uTint:{value:new c(1,1,1)},uMars:{value:0},uKind:{value:2},uFace:W(0,0,1)}),x(`pluto`,O,{uTint:{value:new c(1,1,1)},uMars:{value:0},uKind:{value:3},uFace:W(0,0,1)}),x(`venus`,k,G({c0:[.96,.9,.72],c1:[.86,.76,.52],c2:[.98,.95,.85],bands:3,contrast:.35,turb:1.6,pole:new c(.1,1,.2),atm:[1,.92,.7],atmR:1.035})),x(`jupiter`,k,G({c0:[.95,.86,.68],c1:[.62,.3,.12],c2:[.32,.15,.07],bands:9,contrast:1,turb:.5,pole:new c(.05,1,.1),spot:[-.38,.13,1,1],spotCol:[.85,.32,.16],atm:[.9,.8,.65],atmR:1.012})),x(`saturn`,k,G({c0:[.96,.85,.58],c1:[.8,.64,.38],c2:[.66,.5,.3],bands:8,contrast:.7,turb:.25,pole:new c(.45,1,.35),atm:[.95,.88,.7],atmR:1.012,ring:[1.24,2.27]})),x(`uranus`,k,G({c0:[.3,.74,.84],c1:[.24,.64,.76],c2:[.46,.84,.9],bands:5,contrast:.25,turb:.2,pole:new c(1,.15,.2),atm:[.6,.9,1],atmR:1.02})),x(`neptune`,k,G({c0:[.12,.27,.9],c1:[.07,.17,.66],c2:[.62,.74,1],bands:6,contrast:.6,turb:.6,pole:new c(.3,1,.1),spot:[-.35,.09,.85,1],spotCol:[.1,.16,.42],atm:[.3,.5,1],atmR:1.02})),x(`sun`,A);let S=this.meshes.size;this.pointPos=new Float32Array(S*3),this.pointCol=new Float32Array(S*3);let C=new n;C.setAttribute(`position`,new a(this.pointPos,3)),C.setAttribute(`color`,new a(this.pointCol,3));let w=document.createElement(`canvas`);w.width=w.height=32;let E=w.getContext(`2d`),j=E.createRadialGradient(16,16,0,16,16,16);j.addColorStop(0,`rgba(255,255,255,1)`),j.addColorStop(.35,`rgba(255,255,255,0.6)`),j.addColorStop(1,`rgba(255,255,255,0)`),E.fillStyle=j,E.fillRect(0,0,32,32),this.points=new f(C,new t({size:9,sizeAttenuation:!1,vertexColors:!0,map:new i(w),transparent:!0,depthWrite:!1,blending:2,fog:!1})),this.points.frustumCulled=!1,this.points.renderOrder=-2,this.group.add(this.points);let M=d?140:260;this.dustBase=new Float32Array(M*3);for(let e=0;e<M*3;e++)this.dustBase[e]=(Math.random()-.5)*700;this.dustPos=new Float32Array(M*3);let N=new l;N.instanceCount=M,N.setAttribute(`position`,new s([0,0,0,1,0,0],3)),N.setAttribute(`origin`,new e(this.dustPos,3).setUsage(o));let P=new g({vertexShader:`attribute vec3 origin; uniform vec3 tail; varying float vA;
+`;function H(e){let t=e>>>0;return()=>{t=t+0x6d2b79f5>>>0;let e=t;return e=Math.imul(e^e>>>15,e|1),e^=e+Math.imul(e^e>>>7,e|61),((e^e>>>14)>>>0)/4294967296}}function U(e){let t=H(20261204),n=x(),r=e+n.length,i=new Float32Array(r*3),a=new Float32Array(r),o=new Float32Array(r*3),s=N,c=[[.14,.5,.66,1],[.2,.8,.88,1],[.26,1,.95,.82],[.24,1,.72,.42],[.16,1,.5,.3]],l=new m,u=new m,d=new m;u.copy(P),d.crossVectors(s,u);let f=1.03,p=6.6,h=(e,t,n)=>{let r=10**(-.4*(t-p)),i=Math.min(4,.32*r**.38);a[e]=1.6+7.5*Math.min(1,i/4)**.7;let s=.75+.25*Math.min(1,i);o.set([(1+(n[1]-1)*s)*i,(1+(n[2]-1)*s)*i,(1+(n[3]-1)*s)*i],e*3)};for(let n=0;n<e;n++){if(t()<.5){let e=(t()-.5)*Math.PI*2*Math.sqrt(t()),n=(t()+t()+t()-1.5)*.12;l.copy(u).multiplyScalar(Math.cos(e)*Math.cos(n)).addScaledVector(d,Math.sin(e)*Math.cos(n)).addScaledVector(s,Math.sin(n))}else{let e=t()*2-1,n=t()*Math.PI*2,r=Math.sqrt(1-e*e);l.set(r*Math.cos(n),e,r*Math.sin(n))}i.set([l.x,l.y,l.z],n*3);let e=t(),r=p+Math.log(e+Math.exp(f*-3.0999999999999996)*(1-e))/f,a=t(),o=c[0];for(let e of c){if(a<e[0]){o=e;break}a-=e[0]}h(n,r,o)}let g={b:0,w:1,y:2,o:3,r:4};return n.forEach(([t,n,r,a],o)=>{let s=e+o;i.set(y(t,n),s*3),h(s,r-1,c[g[a??`w`]])}),{pos:i,size:a,col:o}}var W={earth:1.035,moon:1.02,mercury:1.02,venus:1.04,mars:1.03,jupiter:1.03,saturn:2.3,uranus:1.03,neptune:1.03,pluto:1.02,sun:3.2},G={earth:[.5,.75,1.6],moon:[1.4,1.38,1.3],mercury:[1.2,1.1,1],venus:[2.2,2,1.5],mars:[1.6,.6,.35],jupiter:[1.8,1.5,1.1],saturn:[1.8,1.6,1.1],uranus:[.9,1.5,1.6],neptune:[.6,.9,2],pluto:[1.1,.95,.8],sun:[8,6,3]},K=(e,t,n)=>({value:new m(e,t,n)});function q(e){return{uC0:K(e.c0[0],e.c0[1],e.c0[2]),uC1:K(e.c1[0],e.c1[1],e.c1[2]),uC2:K(e.c2[0],e.c2[1],e.c2[2]),uBands:{value:e.bands},uContrast:{value:e.contrast},uTurb:{value:e.turb},uPole:{value:e.pole.clone().normalize()},uSpot:{value:new g(...e.spot??[0,0,0,0])},uSpotCol:K(...e.spotCol??[1,1,1]),uAtmCol:K(...e.atm??[0,0,0]),uAtm:{value:e.atmR??1},uRing:{value:new l(...e.ring??[0,0])},uFace:K(0,0,1)}}function J(e,t){let a=new n({vertexShader:R,fragmentShader:z,side:1,depthWrite:!1,transparent:!0,fog:!1,uniforms:{uSun:{value:new m(0,1,0)},uGlare:{value:1},uLow:{value:+!!t}}}),s=new d(new i(1,48,24),a);s.frustumCulled=!1,s.renderOrder=-40,e.add(s);let c=U(t?7e3:14e3),l=new r;l.setAttribute(`position`,new o(c.pos,3)),l.setAttribute(`aSize`,new o(c.size,1)),l.setAttribute(`aCol`,new o(c.col,3));let u=new f(l,new n({vertexShader:B,fragmentShader:V,transparent:!0,depthWrite:!1,fog:!1,blending:2,uniforms:{uDpr:{value:1},uSun:{value:new m(0,1,0)},uGlare:{value:1}}}));return u.frustumCulled=!1,u.renderOrder=-39,u.onBeforeRender=e=>{u.material.uniforms.uDpr.value=e.getPixelRatio()},e.add(u),{stars:s,starPts:u}}function Y(e,t){let r=new _,{stars:a,starPts:o}=J(r,t),s={uCam:K(0,0,0),uSun:K(0,1,0),uSunI:{value:3.45},uTime:{value:0},uHasCoast:{value:!1},uCells:{value:null},uCoast:{value:null},uPix:{value:.001},uLowQ:{value:+!!t},uPole:K(0,.5,-Math.sqrt(.75)),...C(e)},c=new n({vertexShader:D.replace(`OUTER`,W.earth.toFixed(3)),fragmentShader:T(O,!0),uniforms:s,side:1,transparent:!0,depthWrite:!1,fog:!1,blending:5,blendSrc:201,blendDst:205}),l=new d(new i(1,64,32),c);return l.scale.setScalar(W.earth),r.add(l),{scene:r,setCoast(e,t){s.uHasCoast.value=!0,s.uCells.value=e,s.uCoast.value=t},update(e,t,n,r){s.uCam.value.copy(e.position),s.uPix.value=2*Math.tan(e.fov*Math.PI/360)/Math.max(1,n),s.uLowQ.value=a.material.uniforms.uLow.value=+!!r,s.uSun.value.copy(t);for(let e of[a,o])e.material.uniforms.uSun.value.copy(t),e.material.uniforms.uGlare.value=.18},dispose(){s.uCells.value?.dispose(),s.uCoast.value?.dispose();for(let e of[a,o,l])e.geometry.dispose(),e.material.dispose()}}}var X=class{group=new v;meshes=new Map;stars;starPts;points;pointPos;pointCol;dust;dustPos;dustBase;tmp=new m;order=[];earth=null;constructor(l=!1,h=null){this.group.visible=!1,{stars:this.stars,starPts:this.starPts}=J(this.group,l);let g=l?48:72,_=new i(1,g,g/2),v=(e,t,r={})=>{let i=new n({vertexShader:D.replace(`OUTER`,W[e].toFixed(3)),fragmentShader:t,uniforms:{uCam:{value:new m},uSun:{value:new m(0,1,0)},uSunI:{value:3},uPix:{value:.001},uTime:{value:0},uLowQ:{value:+!!l},...r},side:1,transparent:!0,depthWrite:!1,fog:!1,blending:5,blendSrc:201,blendDst:205}),a=new d(_,i);a.frustumCulled=!1,a.onBeforeRender=(e,t,n)=>{i.uniforms.uCam.value.copy(n.position).sub(a.position).divideScalar(a.userData.rad||1)},this.meshes.set(e,a),this.group.add(a)};v(`earth`,k,{uPole:{value:new m(0,Math.sin(Math.PI/6),-Math.cos(Math.PI/6))}}),this.setEarth(h),v(`moon`,A,{uTint:{value:new m(1,1,1)},uMars:{value:0},uKind:{value:0},uFace:K(0,0,1)}),v(`mars`,A,{uTint:{value:new m(1,1,1)},uMars:{value:1},uKind:{value:1},uFace:K(0,0,1)}),v(`mercury`,A,{uTint:{value:new m(1,1,1)},uMars:{value:0},uKind:{value:2},uFace:K(0,0,1)}),v(`pluto`,A,{uTint:{value:new m(1,1,1)},uMars:{value:0},uKind:{value:3},uFace:K(0,0,1)}),v(`venus`,j,q({c0:[.96,.9,.72],c1:[.86,.76,.52],c2:[.98,.95,.85],bands:3,contrast:.35,turb:1.6,pole:new m(.1,1,.2),atm:[1,.92,.7],atmR:1.035})),v(`jupiter`,j,q({c0:[.95,.86,.68],c1:[.62,.3,.12],c2:[.32,.15,.07],bands:9,contrast:1,turb:.5,pole:new m(.05,1,.1),spot:[-.38,.13,1,1],spotCol:[.85,.32,.16],atm:[.9,.8,.65],atmR:1.012})),v(`saturn`,j,q({c0:[.96,.85,.58],c1:[.8,.64,.38],c2:[.66,.5,.3],bands:8,contrast:.7,turb:.25,pole:new m(.45,1,.35),atm:[.95,.88,.7],atmR:1.012,ring:[1.24,2.27]})),v(`uranus`,j,q({c0:[.3,.74,.84],c1:[.24,.64,.76],c2:[.46,.84,.9],bands:5,contrast:.25,turb:.2,pole:new m(1,.15,.2),atm:[.6,.9,1],atmR:1.02})),v(`neptune`,j,q({c0:[.12,.27,.9],c1:[.07,.17,.66],c2:[.62,.74,1],bands:6,contrast:.6,turb:.6,pole:new m(.3,1,.1),spot:[-.35,.09,.85,1],spotCol:[.1,.16,.42],atm:[.3,.5,1],atmR:1.02})),v(`sun`,M);let y=this.meshes.size;this.pointPos=new Float32Array(y*3),this.pointCol=new Float32Array(y*3);let b=new r;b.setAttribute(`position`,new o(this.pointPos,3)),b.setAttribute(`color`,new o(this.pointCol,3));let x=document.createElement(`canvas`);x.width=x.height=32;let S=x.getContext(`2d`),C=S.createRadialGradient(16,16,0,16,16,16);C.addColorStop(0,`rgba(255,255,255,1)`),C.addColorStop(.35,`rgba(255,255,255,0.6)`),C.addColorStop(1,`rgba(255,255,255,0)`),S.fillStyle=C,S.fillRect(0,0,32,32),this.points=new f(b,new t({size:9,sizeAttenuation:!1,vertexColors:!0,map:new a(x),transparent:!0,depthWrite:!1,blending:2,fog:!1})),this.points.frustumCulled=!1,this.points.renderOrder=-2,this.group.add(this.points);let w=l?140:260;this.dustBase=new Float32Array(w*3);for(let e=0;e<w*3;e++)this.dustBase[e]=(Math.random()-.5)*700;this.dustPos=new Float32Array(w*3);let T=new u;T.instanceCount=w,T.setAttribute(`position`,new c([0,0,0,1,0,0],3)),T.setAttribute(`origin`,new e(this.dustPos,3).setUsage(s));let E=new n({vertexShader:`attribute vec3 origin; uniform vec3 tail; varying float vA;
         void main(){
           vA = 0.55 * (1.0 - position.x);
           gl_Position = projectionMatrix * modelViewMatrix * vec4(origin + position.x * tail, 1.0);
-        }`,fragmentShader:`uniform float uK; varying float vA; void main(){ gl_FragColor = vec4(vec3(0.7, 0.8, 1.0) * vA * uK, 1.0); }`,uniforms:{uK:{value:0},tail:{value:new c}},transparent:!0,depthWrite:!1,blending:2,fog:!1});this.dust=new p(N,P),this.dust.frustumCulled=!1,this.group.add(this.dust)}setEarth(e){if(!e||this.earth)return!1;let t=this.meshes.get(`earth`).material;return this.earth=e,t.fragmentShader=C(E),Object.assign(t.uniforms,S(e)),t.needsUpdate=!0,!0}park(){if(this.earth)for(let e of Object.values(this.earth))e.dispose()}update(e,t,n,r,i,a,o,s,c,l){let u=e.find(e=>e.key===`sun`),d=2*Math.tan(r.fov*Math.PI/360)/Math.max(1,l);this.order.length=e.length;for(let t=0;t<e.length;t++)this.order[t]=e[t];this.order.sort((e,n)=>n.pos.distanceToSquared(t)-e.pos.distanceToSquared(t)),this.order.forEach((e,r)=>{let a=this.meshes.get(e.key),o=this.tmp.copy(e.pos).sub(t),s=o.length(),l=x(s),f=e.r*l;a.position.copy(n).addScaledVector(o,l),a.scale.setScalar(f*H[e.key]),a.renderOrder=-30+r*2;let p=a.material.uniforms;if(a.userData.rad=f,p.uSun.value.copy(u.pos).sub(e.pos).normalize(),p.uFace&&p.uFace.value.copy(e.pos).negate().normalize(),e.key===`saturn`){let e=p.uFace.value;p.uPole.value.set(0,1,0).addScaledVector(e,-e.y).normalize().applyAxisAngle(e,.26).multiplyScalar(Math.cos(.47)).addScaledVector(e,Math.sin(.47)).normalize()}p.uSunI.value=c*3,p.uPix.value=d,p.uTime.value=i;let m=Math.atan2(e.r,Math.max(s,1))/d,g=1-h.smoothstep(m,1.2,4),_=this.tmp.copy(e.pos).sub(t).normalize().multiplyScalar(Math.min(s*l,14e5)).add(n),v=r*3;this.pointPos[v]=_.x,this.pointPos[v+1]=_.y,this.pointPos[v+2]=_.z;let y=U[e.key];this.pointCol[v]=y[0]*g,this.pointCol[v+1]=y[1]*g,this.pointCol[v+2]=y[2]*g});let f=this.tmp.copy(u.pos).sub(t).normalize();this.stars.material.uniforms.uSun.value.copy(f),this.starPts.material.uniforms.uSun.value.copy(f);let p=Math.min(1,c);this.stars.material.uniforms.uGlare.value=p,this.starPts.material.uniforms.uGlare.value=p,this.points.geometry.attributes.position.needsUpdate=!0,this.points.geometry.attributes.color.needsUpdate=!0;let m=60+90*Math.log10(1+s/300),g=Math.min(60,m*.06),_=this.dustBase,v=this.dustPos,y=this.dust.material.uniforms;y.uK.value=h.smoothstep(s,200,3e3)*.28,this.dust.visible=y.uK.value>0;let b=o.x*m*a,S=o.y*m*a,C=o.z*m*a;for(let e=0;e<_.length;e+=3){_[e]-=b,_[e+1]-=S,_[e+2]-=C;for(let t=e;t<e+3;t++)_[t]>350?_[t]-=700:_[t]<-350&&(_[t]+=700);this.dust.visible&&(v[e]=n.x+_[e],v[e+1]=n.y+_[e+1],v[e+2]=n.z+_[e+2])}this.dust.visible&&(y.tail.value.copy(o).multiplyScalar(g),this.dust.geometry.attributes.origin.needsUpdate=!0)}};export{K as SpaceView,V as makeStarField};
+        }`,fragmentShader:`uniform float uK; varying float vA; void main(){ gl_FragColor = vec4(vec3(0.7, 0.8, 1.0) * vA * uK, 1.0); }`,uniforms:{uK:{value:0},tail:{value:new m}},transparent:!0,depthWrite:!1,blending:2,fog:!1});this.dust=new p(T,E),this.dust.frustumCulled=!1,this.group.add(this.dust)}setEarth(e){if(!e||this.earth)return!1;let t=this.meshes.get(`earth`).material;return this.earth=e,t.fragmentShader=T(O),Object.assign(t.uniforms,C(e)),t.needsUpdate=!0,!0}park(){if(this.earth)for(let e of Object.values(this.earth))e.dispose()}update(e,t,n,r,i,a,o,s,c,l){let u=e.find(e=>e.key===`sun`),d=2*Math.tan(r.fov*Math.PI/360)/Math.max(1,l);this.order.length=e.length;for(let t=0;t<e.length;t++)this.order[t]=e[t];this.order.sort((e,n)=>n.pos.distanceToSquared(t)-e.pos.distanceToSquared(t)),this.order.forEach((e,r)=>{let a=this.meshes.get(e.key),o=this.tmp.copy(e.pos).sub(t),s=o.length(),l=S(s),f=e.r*l;a.position.copy(n).addScaledVector(o,l),a.scale.setScalar(f*W[e.key]),a.renderOrder=-30+r*2;let p=a.material.uniforms;if(a.userData.rad=f,p.uSun.value.copy(u.pos).sub(e.pos).normalize(),p.uFace&&p.uFace.value.copy(e.pos).negate().normalize(),e.key===`saturn`){let e=p.uFace.value;p.uPole.value.set(0,1,0).addScaledVector(e,-e.y).normalize().applyAxisAngle(e,.26).multiplyScalar(Math.cos(.47)).addScaledVector(e,Math.sin(.47)).normalize()}p.uSunI.value=c*3,p.uPix.value=d,p.uTime.value=i;let m=Math.atan2(e.r,Math.max(s,1))/d,g=1-h.smoothstep(m,1.2,4),_=this.tmp.copy(e.pos).sub(t).normalize().multiplyScalar(Math.min(s*l,14e5)).add(n),v=r*3;this.pointPos[v]=_.x,this.pointPos[v+1]=_.y,this.pointPos[v+2]=_.z;let y=G[e.key];this.pointCol[v]=y[0]*g,this.pointCol[v+1]=y[1]*g,this.pointCol[v+2]=y[2]*g});let f=this.tmp.copy(u.pos).sub(t).normalize();this.stars.material.uniforms.uSun.value.copy(f),this.starPts.material.uniforms.uSun.value.copy(f);let p=Math.min(1,c);this.stars.material.uniforms.uGlare.value=p,this.starPts.material.uniforms.uGlare.value=p,this.points.geometry.attributes.position.needsUpdate=!0,this.points.geometry.attributes.color.needsUpdate=!0;let m=60+90*Math.log10(1+s/300),g=Math.min(60,m*.06),_=this.dustBase,v=this.dustPos,y=this.dust.material.uniforms;y.uK.value=h.smoothstep(s,200,3e3)*.28,this.dust.visible=y.uK.value>0;let b=o.x*m*a,x=o.y*m*a,C=o.z*m*a;for(let e=0;e<_.length;e+=3){_[e]-=b,_[e+1]-=x,_[e+2]-=C;for(let t=e;t<e+3;t++)_[t]>350?_[t]-=700:_[t]<-350&&(_[t]+=700);this.dust.visible&&(v[e]=n.x+_[e],v[e+1]=n.y+_[e+1],v[e+2]=n.z+_[e+2])}this.dust.visible&&(y.tail.value.copy(o).multiplyScalar(g),this.dust.geometry.attributes.origin.needsUpdate=!0)}};export{X as SpaceView,Y as makeEarthSky,U as makeStarField};

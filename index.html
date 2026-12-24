@@ -13,18 +13,40 @@
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <link rel="manifest" href="./app.webmanifest" />
   <title>TOMCAT FLIGHT</title>
-  <style>html{background:#000}</style>
-  <script type="module" crossorigin src="./assets/index-CNleldzP.js"></script>
+  <!-- 始まりの画面（2026-12-24。前は届くまで何も出ず、読めない時もそのままだった）。片付けるのは src/main.ts の dropBoot -->
+  <style>html{background:#000}#boot{color:#fff;-webkit-user-select:none;user-select:none;background:#000;align-content:center;justify-items:center;transition:opacity .5s;display:grid;position:fixed;inset:0}#boot.gone{opacity:0;pointer-events:none}#boot strong{letter-spacing:-.045em;font:italic 950 min(10.3vw,16vh,120px)/1.1 system-ui;animation:1.2s ease-out both boot-in}#boot div{text-align:center;letter-spacing:.04em;color:#ffffffd0;font:600 15px/1.7 system-ui,sans-serif;position:absolute;top:calc(50% + min(10.3vw,16vh,120px));left:24px;right:24px}#boot .wait{animation:.6s ease-out .9s both boot-in}#boot button{color:#1d1a10;letter-spacing:.1em;cursor:pointer;background:#ffcf68;border:0;border-radius:24px;min-width:168px;min-height:48px;margin:14px auto 0;font:700 17px/1 system-ui,sans-serif;display:block}#boot .ng,.boot-ng #boot .wait{display:none}.boot-ng #boot .ng{display:block}.boot-re #boot .wait{animation:none}@keyframes boot-in{0%{opacity:0}to{opacity:1}}@media (prefers-reduced-motion:reduce){#boot strong{animation:none}#boot .wait{animation-duration:10ms}}</style>
+  <script>
+    // 部品（JS・CSS）が読めない時と、30 秒たっても始まらない時に「もう一度」を出す。部品より先に動くように、ここへ直に書く
+    function bootNg() { document.documentElement.classList.add('boot-ng'); }
+    addEventListener('error', function (e) { var t = e.target; if (t && (t.tagName === 'SCRIPT' || t.rel === 'stylesheet')) bootNg(); }, true);
+    var bootTimer = setTimeout(bootNg, 30000);
+    // 「もう一度」：Safari は読めなかった部品を覚えていて、開き直すだけでは取り直さない。先に取り直し、届いたら開き直す
+    // （'reload' は、返事が来ないままの前の頼みを待たない）。つながらない時は開き直さない（ブラウザの「つながりません」の画面にしない）
+    function bootAgain() {
+      document.documentElement.className = 'boot-re';
+      clearTimeout(bootTimer); bootTimer = setTimeout(bootNg, 30000);
+      Promise.all([].map.call(document.querySelectorAll('script[src], link[rel=modulepreload], link[rel=stylesheet]'), function (e) {
+        return fetch(e.src || e.href, { cache: 'reload' }).then(function (r) { return r.blob(); });
+      })).then(function () { if (document.querySelector('#boot:not(.gone)')) location.reload(); },   // 待つ間に始まっていたら、そのまま
+        function () { setTimeout(bootNg, 600); });   // 押した事が分かるように、少しだけ「読み込み中」を見せる
+    }
+  </script>
+  <script type="module" crossorigin src="./assets/index-B4tgJ9ck.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-P3Pd_6ND.js">
-  <link rel="modulepreload" crossorigin href="./assets/three-CZx3Y2jN.js">
-  <link rel="modulepreload" crossorigin href="./assets/visibleGroup-CHeH58vR.js">
-  <link rel="modulepreload" crossorigin href="./assets/stars-D0IVFCY1.js">
-  <link rel="modulepreload" crossorigin href="./assets/net-B4JJoZkv.js">
-  <link rel="stylesheet" crossorigin href="./assets/index-NLsiB42P.css">
+  <link rel="modulepreload" crossorigin href="./assets/three-CcNGZX1e.js">
+  <link rel="modulepreload" crossorigin href="./assets/stars-BCPZ87Hr.js">
+  <link rel="modulepreload" crossorigin href="./assets/visibleGroup-jX89VrMD.js">
+  <link rel="modulepreload" crossorigin href="./assets/net-CYKRJyDH.js">
+  <link rel="stylesheet" crossorigin href="./assets/index-CJayNpin.css">
 </head>
 <body>
   <div id="app"></div>
-  <script type="application/json" id="chunks">{"earthTour":"assets/earthTour-7z1yfuUA.js","fish-kit":"assets/fish-kit-Buzmd7DN.js","flightEntry":"assets/flightEntry-5Qk_MLAm.js","openingSpace":"assets/openingSpace-BfQU4bZ6.js","quizView":"assets/quizView-B5aXErhF.js","seaEntry":"assets/seaEntry-Cb_Lj_M6.js","shrimp-kit":"assets/shrimp-kit-DaDhS8r1.js","spaceFindsView":"assets/spaceFindsView-SvP5mkHN.js","spaceView":"assets/spaceView-C9B0e3Gd.js","squid-kit":"assets/squid-kit-Dr0vHvdE.js","surge":"assets/surge-Ba0tkuBP.js","view":"assets/view-B1hHuBBI.js"}</script>
-  <script type="application/json" id="chunk-css">{"earthTour":["assets/earthTour-7J-l0FGb.css"],"quizView":["assets/quizView-Debt6-iI.css"],"seaEntry":["assets/seaEntry-Df6XmJB9.css"],"surge":["assets/surge-C5S8Z347.css"],"view":["assets/view-Bv6RJT1y.css"]}</script>
+  <div id="boot"><strong>TOMCAT FLIGHT</strong>
+    <div class="wait" role="status">読み込み中…</div>
+    <div class="ng" role="alert">通信を確かめて、もう一度ひらいてください<button type="button" onclick="bootAgain()">もう一度</button></div>
+  </div>
+  <script type="application/json" id="later">{"assets/fleet-Cbg5oPis.webp":382738,"assets/guardians-Bubt_4-z.webp":399038,"assets/orbit-VbT-oA2w.webp":236180}</script>
+  <script type="application/json" id="chunks">{"earthTour":"assets/earthTour-BqbBgEn0.js","fish-kit":"assets/fish-kit-BDwFkfE9.js","flightEntry":"assets/flightEntry-CJDwoJmF.js","openingSpace":"assets/openingSpace-Dk4LX3MB.js","quizView":"assets/quizView-cdYu_pIx.js","seaEntry":"assets/seaEntry-r_x0ZJ11.js","shrimp-kit":"assets/shrimp-kit-7Ik_yYD3.js","spaceFindsView":"assets/spaceFindsView-uxTawNzm.js","spaceView":"assets/spaceView-D4KvNluU.js","squid-kit":"assets/squid-kit-CWbWWpoB.js","surge":"assets/surge-B-IKRZ_B.js","view":"assets/view-DWen7CGE.js"}</script>
+  <script type="application/json" id="chunk-css">{"earthTour":["assets/earthTour-7J-l0FGb.css"],"quizView":["assets/quizView-Cdhwdakl.css"],"seaEntry":["assets/seaEntry-Df6XmJB9.css"],"surge":["assets/surge-C-nXwmst.css"],"view":["assets/view-C8Xv8FYl.css"]}</script>
 </body>
 </html>
